@@ -1,0 +1,2962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Isometric Audio Room Pro — Lively Wallpaper</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070709;
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      color: #f3f4f6;
+    }
+
+    #bg-canvas, #webgl-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #bg-canvas {
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    #webgl-canvas {
+      z-index: 1;
+      cursor: default;
+    }
+
+    /* Ultra-discrete Studio Dock Trigger (stays nearly invisible on desktop) */
+    #dock-toggle {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 30;
+      background: rgba(18, 20, 26, 0.68);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.85);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      opacity: 0.14;
+      transition: opacity 0.25s ease, transform 0.2s ease, border-color 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #dock-toggle:hover, #dock-toggle.active {
+      opacity: 0.96;
+      border-color: rgba(0, 229, 255, 0.45);
+      transform: translateY(-1px);
+    }
+
+    /* Collapsible Pro Studio Customizer Drawer */
+    #studio-dock {
+      position: fixed;
+      right: 16px;
+      bottom: 54px;
+      width: 340px;
+      max-height: calc(100vh - 80px);
+      overflow-y: auto;
+      z-index: 29;
+      background: rgba(14, 16, 22, 0.86);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      transform: translateY(14px) scale(0.97);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    #studio-dock.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+
+    #studio-dock::-webkit-scrollbar {
+      width: 5px;
+    }
+    #studio-dock::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 4px;
+    }
+
+    .dock-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .dock-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: #fff;
+    }
+
+    .dock-badge {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(0, 229, 255, 0.16);
+      color: #38f2ff;
+      border: 1px solid rgba(0, 229, 255, 0.35);
+    }
+
+    .dock-section {
+      margin-bottom: 13px;
+      padding-bottom: 11px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .dock-section:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .section-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: #9ca3af;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 10px;
+      font-size: 12px;
+      color: #e5e7eb;
+    }
+
+    .control-row:last-child {
+      margin-bottom: 0;
+    }
+
+    select, input[type="color"] {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    select option {
+      background: #141720;
+      color: #fff;
+    }
+
+    input[type="range"] {
+      width: 125px;
+      accent-color: #00e5ff;
+      cursor: pointer;
+    }
+
+    input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: #00e5ff;
+      cursor: pointer;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .dock-btn {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #f3f4f6;
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+
+    .dock-btn:hover {
+      background: rgba(0, 229, 255, 0.16);
+      border-color: rgba(0, 229, 255, 0.45);
+    }
+
+    .dock-btn.active {
+      background: rgba(0, 229, 255, 0.24);
+      border-color: #00e5ff;
+      color: #fff;
+    }
+
+    .hint-text {
+      font-size: 10.5px;
+      color: #9ca3af;
+      line-height: 1.45;
+      margin-top: 6px;
+    }
+
+    /* Subtle floating toast when clicking interactive objects */
+    #interaction-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(10px);
+      z-index: 25;
+      background: rgba(14, 16, 22, 0.82);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f9fafb;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    #interaction-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="bg-canvas"></canvas>
+  <canvas id="webgl-canvas"></canvas>
+  <div id="interaction-toast"></div>
+
+  <button id="dock-toggle" title="Toggle Studio Customizer (Press H)">
+    <span>⚙</span>
+    <span>Room Pro</span>
+  </button>
+
+  <div id="studio-dock">
+    <div class="dock-header">
+      <span class="dock-title">ISOMETRIC ROOM PRO</span>
+      <span class="dock-badge">28-IN-1 EDITION</span>
+    </div>
+
+    <div class="dock-section">
+      <div class="section-label">Theme &amp; Atmosphere</div>
+      <div class="control-row">
+        <span>Room Theme</span>
+        <select id="ui-theme">
+          <option value="obsidian">1. Obsidian Studio</option>
+          <option value="cyberpunk">2. Cyberpunk 2077 Neon</option>
+          <option value="lofi">3. Warm Japanese Lo-Fi</option>
+          <option value="arctic">4. Arctic White Minimalist</option>
+          <option value="emerald">5. Emerald &amp; Gold Luxury</option>
+        </select>
+      </div>
+      <div class="control-row">
+        <span>Backdrop Void</span>
+        <select id="ui-backdrop">
+          <option value="0">Studio Radial Vignette</option>
+          <option value="1">Pure OLED Black</option>
+          <option value="2">Deep Space Starfield</option>
+          <option value="3">Animated Aurora Mesh</option>
+        </select>
+      </div>
+      <div class="control-row">
+        <span>Time of Day</span>
+        <select id="ui-time">
+          <option value="auto">Auto (System Clock)</option>
+          <option value="morning">Golden Morning</option>
+          <option value="day">Crisp Daylight</option>
+          <option value="sunset">Warm Sunset</option>
+          <option value="midnight">Deep Midnight</option>
+        </select>
+      </div>
+      <div class="control-row">
+        <span>Window Weather</span>
+        <select id="ui-weather">
+          <option value="auto">Auto (Live Local)</option>
+          <option value="rain">Rainy Night</option>
+          <option value="storm">Thunderstorm</option>
+          <option value="snow">Falling Snow</option>
+          <option value="clear">Clear Sky</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="dock-section">
+      <div class="section-label">Smart TV &amp; Audio Channels</div>
+      <div class="control-row">
+        <span>Visualizer Channel</span>
+        <select id="ui-tvChannel">
+          <option value="0">1. Dual-Wave Spectrum</option>
+          <option value="1">2. 3D Circular Bass Core</option>
+          <option value="2">3. 80s Synthwave Grid</option>
+          <option value="3">4. Studio Bar EQ</option>
+          <option value="4">5. Matrix Digital Rain</option>
+          <option value="5">6. Lo-Fi Rainy Window</option>
+          <option value="6">7. Spotify / Media Cinema</option>
+          <option value="7">8. Local MP4 Video Player</option>
+        </select>
+      </div>
+      <div class="control-row">
+        <span>Idle Screensaver</span>
+        <select id="ui-idleMode">
+          <option value="0">Sleek Flip-Clock + Date</option>
+          <option value="1">Live Weather Radar</option>
+          <option value="2">Bouncing Neon DVD</option>
+          <option value="3">Classic NO SIGNAL CRT</option>
+        </select>
+      </div>
+      <div class="control-row" style="margin-top:8px;">
+        <span>Ignore YouTube Shorts</span>
+        <input type="checkbox" id="ui-ignoreShorts" />
+      </div>
+      <div class="control-row">
+        <span>Built-In Music Station</span>
+        <select id="ui-musicStation">
+          <option value="off">Off (System Audio)</option>
+          <option value="lofi">1. Midnight Lo-Fi Chill</option>
+          <option value="synth">2. Cyberpunk Synthwave</option>
+          <option value="ambient">3. Deep Space Focus</option>
+        </select>
+      </div>
+      <div class="control-row" style="margin-top:6px;">
+        <span>Music Volume</span>
+        <input type="range" id="ui-musicVol" min="0" max="1" step="0.02" value="0.85" />
+      </div>
+      <div class="btn-grid" style="margin-top:8px;">
+        <button class="dock-btn" id="btn-load-music">🎵 Put Music (MP3)</button>
+        <button class="dock-btn" id="btn-play-pause">⏯ Play / Pause</button>
+        <button class="dock-btn" id="btn-prev-track">▲ Prev Track (Up)</button>
+        <button class="dock-btn" id="btn-next-track">▼ Next Track (Down)</button>
+        <button class="dock-btn" id="btn-pomodoro" style="grid-column: span 2;">⏱ Start 25m Focus Timer</button>
+      </div>
+      <input type="file" id="music-file-input" accept="audio/*" multiple style="display:none" />
+    </div>
+
+    <div class="dock-section">
+      <div class="section-label">Camera &amp; Desktop Icon Layout</div>
+      <div class="control-row">
+        <span>Camera Angle</span>
+        <select id="ui-cameraPreset">
+          <option value="0">1. Classic Isometric Wide</option>
+          <option value="1">2. Close-Up TV &amp; Soundbar</option>
+          <option value="2">3. Cozy Couch Low-Angle</option>
+          <option value="3">4. Top-Down Architectural</option>
+        </select>
+      </div>
+      <div class="control-row">
+        <span>Horizontal Shift (X)</span>
+        <input type="range" id="ui-offsetX" min="-2.2" max="2.2" step="0.05" value="0.85" />
+      </div>
+      <div class="control-row">
+        <span>Vertical Shift (Y)</span>
+        <input type="range" id="ui-offsetY" min="-1.5" max="1.5" step="0.05" value="-0.15" />
+      </div>
+      <div class="control-row">
+        <span>Room Zoom</span>
+        <input type="range" id="ui-zoom" min="0.6" max="1.55" step="0.02" value="1.0" />
+      </div>
+      <div class="control-row">
+        <span>Idle Auto-Orbit</span>
+        <input type="checkbox" id="ui-autoOrbit" checked />
+      </div>
+    </div>
+
+    <div class="dock-section">
+      <div class="section-label">Lighting, Shaders &amp; Architecture</div>
+      <div class="control-row">
+        <span>Accent RGB Color</span>
+        <input type="color" id="ui-accentColor" value="#00e5ff" />
+      </div>
+      <div class="control-row">
+        <span>Sync RGB to Music</span>
+        <input type="checkbox" id="ui-autoAccent" checked />
+      </div>
+      <div class="control-row">
+        <span>Neon Bloom Glow</span>
+        <input type="range" id="ui-bloom" min="0" max="1.4" step="0.05" value="0.58" />
+      </div>
+      <div class="control-row">
+        <span>TV Ambilight Bounce</span>
+        <input type="range" id="ui-ambilight" min="0" max="2.0" step="0.05" value="1.1" />
+      </div>
+      <div class="control-row">
+        <span>Lamp Warmth (K)</span>
+        <input type="range" id="ui-lampTemp" min="2200" max="9000" step="100" value="2800" />
+      </div>
+      <div class="control-row">
+        <span>Sub-Bass Shake</span>
+        <input type="range" id="ui-bassShake" min="0" max="1.5" step="0.05" value="0.45" />
+      </div>
+      <div class="control-row">
+        <span>Gaming Desk Wing</span>
+        <input type="checkbox" id="ui-deskWing" checked />
+      </div>
+      <div class="control-row">
+        <span>Panoramic Window</span>
+        <input type="checkbox" id="ui-window" checked />
+      </div>
+      <div class="control-row">
+        <span>Table Gadget</span>
+        <select id="ui-tableGadget">
+          <option value="both">Vinyl + Hologram</option>
+          <option value="vinyl">Vinyl Turntable Only</option>
+          <option value="hologram">Hologram Pyramid Only</option>
+          <option value="none">Clean Table</option>
+        </select>
+      </div>
+      <div class="hint-text">
+        Tip: Click the <b>TV</b>, <b>Lamp</b>, <b>Guitar</b>, <b>Coffee Mug</b>, <b>Wall Clock</b>, or <b>Turntable</b> directly in the 3D room, or drop any image file onto the screen to set a custom wall poster!
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    // =========================================================================
+    // 1. MASTER CONFIGURATION (Synced with LivelyProperties.json & Studio Dock)
+    // =========================================================================
+    const CONFIG = {
+      theme: 'obsidian',
+      backdropMode: 0,
+      timeOfDay: 'auto',
+      weatherMode: 'auto',
+      tvChannel: 0,
+      idleMode: 0,
+      cameraPreset: 0,
+      roomOffsetX: 0.85,
+      roomOffsetY: -0.15,
+      roomZoom: 1.0,
+      autoOrbit: true,
+      accentColor: '#00e5ff',
+      autoAccentMusic: true,
+      bloomStrength: 0.58,
+      ambilightStrength: 1.1,
+      lampOn: true,
+      lampTemp: 2800,
+      bassShake: 0.45,
+      showDeskWing: true,
+      showWindow: true,
+      tableGadget: 'both',
+      fpsCap: 60,
+      ecoMode: true,
+      clock24h: false,
+      ignoreShorts: false,
+      audioSourceMode: 1,
+      audioGain: 2.2,
+      lampBrightness: 1.9,
+      tvPreviewUntil: 0
+    };
+
+    const tvVideoEl = document.createElement('video');
+    tvVideoEl.loop = true;
+    tvVideoEl.muted = false;
+    tvVideoEl.playsInline = true;
+
+    // =========================================================================
+    // 2. AUDIO, MEDIA TRACK, TELEMETRY & WEATHER STATE
+    // =========================================================================
+    const audioState = {
+      bins: new Float32Array(128),
+      smooth: new Float32Array(128),
+      bass: 0,
+      mid: 0,
+      high: 0,
+      energy: 0,
+      lastActiveTime: 0,
+      isIdle: true,
+      demoMode: false,
+      demoPhase: 0
+    };
+
+    const mediaState = {
+      hasTrack: false,
+      title: '',
+      artist: '',
+      album: '',
+      thumbImg: null,
+      progress: 0.35
+    };
+
+    const sysState = {
+      cpu: 24,
+      gpu: 31,
+      ram: 48,
+      battery: 88,
+      charging: true,
+      netPing: 18,
+      liveWeather: 'rain',
+      tempC: 19
+    };
+
+    const pomodoroState = {
+      active: false,
+      remainingSec: 25 * 60,
+      lastTick: performance.now()
+    };
+
+    // Toast feedback helper
+    const toastEl = document.getElementById('interaction-toast');
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2100);
+    }
+
+    // Optional live local weather check (Open-Meteo + IP geolocation, silent offline fallback)
+    async function fetchLiveWeather() {
+      try {
+        const geoRes = await fetch('https://ipapi.co/json/', { signal: AbortSignal.timeout(3500) });
+        if (!geoRes.ok) return;
+        const geo = await geoRes.json();
+        if (!geo.latitude || !geo.longitude) return;
+        const wRes = await fetch(
+          `https://api.open-meteo.com/v1/forecast?latitude=${geo.latitude}&longitude=${geo.longitude}&current=temperature_2m,weather_code`,
+          { signal: AbortSignal.timeout(3500) }
+        );
+        if (!wRes.ok) return;
+        const wData = await wRes.json();
+        const code = wData?.current?.weather_code ?? 0;
+        sysState.tempC = Math.round(wData?.current?.temperature_2m ?? 21);
+        if (code >= 95) sysState.liveWeather = 'storm';
+        else if ((code >= 71 && code <= 77) || (code >= 85 && code <= 86)) sysState.liveWeather = 'snow';
+        else if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) sysState.liveWeather = 'rain';
+        else sysState.liveWeather = 'clear';
+      } catch (_) {
+        // Offline / blocked network: keep clean default
+      }
+    }
+    fetchLiveWeather();
+
+    // Battery API hook
+    if (navigator.getBattery) {
+      navigator.getBattery().then((bat) => {
+        const updateBat = () => {
+          sysState.battery = Math.round(bat.level * 100);
+          sysState.charging = bat.charging;
+        };
+        updateBat();
+        bat.addEventListener('levelchange', updateBat);
+        bat.addEventListener('chargingchange', updateBat);
+      }).catch(() => {});
+    }
+
+    // =========================================================================
+    // 3. THREE.JS RENDERER, SCENE, CAMERA & UNREAL BLOOM PIPELINE
+    // =========================================================================
+    const webglCanvas = document.getElementById('webgl-canvas');
+    const renderer = new THREE.WebGLRenderer({
+      canvas: webglCanvas,
+      antialias: true,
+      alpha: true,
+      powerPreference: 'high-performance'
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+
+    const scene = new THREE.Scene();
+
+    // Environment reflections for glossy coffee table, floor, guitar & window glass
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.28;
+
+    const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(7.4, 5.7, 7.6);
+
+    // Post-processing Composer with UnrealBloomPass (Edit #01)
+    const composer = new EffectComposer(renderer);
+    const renderPass = new RenderPass(scene, camera);
+    renderPass.clearAlpha = 0;
+    composer.addPass(renderPass);
+
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      CONFIG.bloomStrength,
+      0.55,
+      0.82
+    );
+    composer.addPass(bloomPass);
+
+    const outputPass = new OutputPass();
+    composer.addPass(outputPass);
+
+    // =========================================================================
+    // 4. PROCEDURAL TEXTURES & THEME PALETTES (Edit #04, #24, #27)
+    // =========================================================================
+    function createWoodTexture(baseHex, grainHex, plankCount = 10) {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 512, 512);
+
+      const plankW = 512 / plankCount;
+      for (let i = 0; i < plankCount; i++) {
+        const x = i * plankW;
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.04)';
+        ctx.fillRect(x, 0, plankW, 512);
+
+        ctx.strokeStyle = grainHex;
+        ctx.lineWidth = 1;
+        for (let g = 0; g < 18; g++) {
+          ctx.globalAlpha = 0.08 + Math.random() * 0.12;
+          ctx.beginPath();
+          const gx = x + Math.random() * plankW;
+          ctx.moveTo(gx, 0);
+          ctx.bezierCurveTo(gx + 6, 170, gx - 6, 340, gx, 512);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 0.35;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, 512);
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createDefaultPosterTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      // Mid-century geometric yellow/ochre/cream abstract art (matching reference!)
+      ctx.fillStyle = '#f4efe6';
+      ctx.fillRect(0, 0, 512, 512);
+
+      ctx.fillStyle = '#f2b718';
+      ctx.beginPath();
+      ctx.arc(195, 290, 155, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#d97706';
+      ctx.beginPath();
+      ctx.moveTo(260, 110);
+      ctx.lineTo(445, 420);
+      ctx.lineTo(190, 420);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#1f242d';
+      ctx.fillRect(92, 130, 145, 24);
+      ctx.beginPath();
+      ctx.arc(345, 175, 42, 0, Math.PI * 2);
+      ctx.fill();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createSunburstGuitarTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createRadialGradient(128, 135, 18, 128, 135, 115);
+      grad.addColorStop(0, '#fbbf24');
+      grad.addColorStop(0.45, '#d97706');
+      grad.addColorStop(0.8, '#7c2d12');
+      grad.addColorStop(1, '#1c120c');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 256, 256);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const THEMES = {
+      obsidian: {
+        wall: '#1b1d23',
+        wallTrim: '#111216',
+        floorBase: '#19181c',
+        floorGrain: '#0b0b0d',
+        slab: '#0d0e12',
+        sofa: '#252730',
+        pillow: '#383c4a',
+        rug: '#8b8e96',
+        consoleWood: '#5c3c28',
+        tableTop: '#f3f4f6',
+        ambient: '#2a2f3d'
+      },
+      cyberpunk: {
+        wall: '#161426',
+        wallTrim: '#0b0a14',
+        floorBase: '#12131f',
+        floorGrain: '#241b4b',
+        slab: '#080710',
+        sofa: '#1f1c33',
+        pillow: '#4c1d95',
+        rug: '#2d2a4a',
+        consoleWood: '#1e1b2e',
+        tableTop: '#e0e7ff',
+        ambient: '#311b52'
+      },
+      lofi: {
+        wall: '#e6dccb',
+        wallTrim: '#c7b8a1',
+        floorBase: '#9c6f44',
+        floorGrain: '#6e4724',
+        slab: '#4a3525',
+        sofa: '#d6cbb9',
+        pillow: '#84a59d',
+        rug: '#f5ebe0',
+        consoleWood: '#7f5539',
+        tableTop: '#fffcf7',
+        ambient: '#6b5b4b'
+      },
+      arctic: {
+        wall: '#eef1f5',
+        wallTrim: '#d8dee8',
+        floorBase: '#cbd5e1',
+        floorGrain: '#94a3b8',
+        slab: '#64748b',
+        sofa: '#94a3b8',
+        pillow: '#e2e8f0',
+        rug: '#f8fafc',
+        consoleWood: '#cbd5e1',
+        tableTop: '#ffffff',
+        ambient: '#64748b'
+      },
+      emerald: {
+        wall: '#102620',
+        wallTrim: '#091713',
+        floorBase: '#1b1714',
+        floorGrain: '#0d0b09',
+        slab: '#08120f',
+        sofa: '#1b3b32',
+        pillow: '#d4af37',
+        rug: '#c9c2b2',
+        consoleWood: '#3d2817',
+        tableTop: '#f7f4eb',
+        ambient: '#1e3f35'
+      }
+    };
+
+    // Shared PBR Materials
+    const materials = {
+      wall: new THREE.MeshStandardMaterial({ color: THEMES.obsidian.wall, roughness: 0.85, metalness: 0.05 }),
+      wallTrim: new THREE.MeshStandardMaterial({ color: THEMES.obsidian.wallTrim, roughness: 0.7, metalness: 0.1 }),
+      slab: new THREE.MeshStandardMaterial({ color: THEMES.obsidian.slab, roughness: 0.9, metalness: 0.05 }),
+      floor: new THREE.MeshStandardMaterial({
+        map: createWoodTexture(THEMES.obsidian.floorBase, THEMES.obsidian.floorGrain, 12),
+        roughness: 0.34,
+        metalness: 0.08
+      }),
+      sofa: new THREE.MeshStandardMaterial({ color: THEMES.obsidian.sofa, roughness: 0.88, metalness: 0.02 }),
+      pillow: new THREE.MeshStandardMaterial({ color: THEMES.obsidian.pillow, roughness: 0.82, metalness: 0.02 }),
+      rug: new THREE.MeshStandardMaterial({ color: THEMES.obsidian.rug, roughness: 0.95, metalness: 0.0 }),
+      consoleWood: new THREE.MeshStandardMaterial({
+        map: createWoodTexture(THEMES.obsidian.consoleWood, '#2b190e', 6),
+        roughness: 0.42,
+        metalness: 0.08
+      }),
+      matteBlack: new THREE.MeshStandardMaterial({ color: '#121317', roughness: 0.45, metalness: 0.35 }),
+      tableTop: new THREE.MeshPhysicalMaterial({
+        color: THEMES.obsidian.tableTop,
+        roughness: 0.14,
+        metalness: 0.05,
+        clearcoat: 0.85,
+        clearcoatRoughness: 0.12
+      }),
+      glass: new THREE.MeshPhysicalMaterial({
+        color: '#a5f3fc',
+        transparent: true,
+        opacity: 0.22,
+        roughness: 0.08,
+        metalness: 0.1,
+        transmission: 0.45
+      }),
+      brass: new THREE.MeshStandardMaterial({ color: '#d4af37', roughness: 0.28, metalness: 0.82 }),
+      poster: new THREE.MeshStandardMaterial({ map: createDefaultPosterTexture(), roughness: 0.6 })
+    };
+
+    // =========================================================================
+    // 5. BUILD THE 3D ISOMETRIC DIORAMA (All 28 Features Integrated)
+    // =========================================================================
+    const rootGroup = new THREE.Group();
+    scene.add(rootGroup);
+
+    const interactiveObjects = []; // For Raycaster clicking (Edit #21)
+
+    // Lighting Rig
+    const hemiLight = new THREE.HemisphereLight('#b8c7e0', '#1e1b18', 0.48);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight('#ffe8c8', 0.65);
+    sunLight.position.set(-6, 8, 4);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(1024, 1024);
+    sunLight.shadow.bias = -0.0005;
+    scene.add(sunLight);
+
+    // Dynamic Ambilight behind TV (Edit #02)
+    const ambilightLight = new THREE.PointLight('#00e5ff', 2.4, 6.2, 1.6);
+    ambilightLight.position.set(0.35, 1.95, -1.78);
+    rootGroup.add(ambilightLight);
+
+    // Corner Accent Lamp Light (Glitch-Free Smooth Rig)
+    const lampLight = new THREE.PointLight('#ffaa44', 2.2, 4.8, 1.8);
+    lampLight.position.set(-1.62, 1.65, -1.45);
+    lampLight.castShadow = false;
+    rootGroup.add(lampLight);
+
+    // --- 5A. Architectural Cutaway Floor, Slab & Walls ---
+    const ROOM_W = 4.6;
+    const ROOM_D = 4.4;
+    const WALL_H = 3.15;
+    const WALL_T = 0.22;
+
+    // Contact shadow plane under floating room
+    const shadowCanvas = document.createElement('canvas');
+    shadowCanvas.width = 256;
+    shadowCanvas.height = 256;
+    const sCtx = shadowCanvas.getContext('2d');
+    const sGrad = sCtx.createRadialGradient(128, 128, 20, 128, 128, 122);
+    sGrad.addColorStop(0, 'rgba(0,0,0,0.75)');
+    sGrad.addColorStop(0.65, 'rgba(0,0,0,0.35)');
+    sGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    sCtx.fillStyle = sGrad;
+    sCtx.fillRect(0, 0, 256, 256);
+    const contactShadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(6.8, 6.6),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shadowCanvas), transparent: true, depthWrite: false })
+    );
+    contactShadow.rotation.x = -Math.PI / 2;
+    contactShadow.position.set(0.2, -0.48, 0.2);
+    rootGroup.add(contactShadow);
+
+    // Dark cutaway base slab
+    const slabMesh = new THREE.Mesh(new THREE.BoxGeometry(ROOM_W + WALL_T, 0.36, ROOM_D + WALL_T), materials.slab);
+    slabMesh.position.set(-WALL_T / 2, -0.18, -WALL_T / 2);
+    rootGroup.add(slabMesh);
+
+    // Main hardwood floor
+    const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(ROOM_W, 0.06, ROOM_D), materials.floor);
+    floorMesh.position.set(0, 0.03, 0);
+    floorMesh.receiveShadow = true;
+    rootGroup.add(floorMesh);
+
+    // Back Wall (along Z = -ROOM_D/2)
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(ROOM_W + WALL_T, WALL_H, WALL_T), materials.wall);
+    backWall.position.set(-WALL_T / 2, WALL_H / 2, -ROOM_D / 2 - WALL_T / 2);
+    backWall.receiveShadow = true;
+    backWall.castShadow = true;
+    rootGroup.add(backWall);
+
+    // Left Wall built around Panoramic Window cutout (Edit #11)
+    const leftWallGroup = new THREE.Group();
+    leftWallGroup.position.set(-ROOM_W / 2 - WALL_T / 2, 0, 0);
+    rootGroup.add(leftWallGroup);
+
+    // Back pillar of left wall (holds poster & lamp)
+    const lwBackPillar = new THREE.Mesh(new THREE.BoxGeometry(WALL_T, WALL_H, 1.85), materials.wall);
+    lwBackPillar.position.set(0, WALL_H / 2, -ROOM_D / 2 + 0.925);
+    lwBackPillar.receiveShadow = true;
+    lwBackPillar.castShadow = true;
+    leftWallGroup.add(lwBackPillar);
+
+    // Front pillar of left wall
+    const lwFrontPillar = new THREE.Mesh(new THREE.BoxGeometry(WALL_T, WALL_H, 0.65), materials.wall);
+    lwFrontPillar.position.set(0, WALL_H / 2, ROOM_D / 2 - 0.325);
+    lwFrontPillar.receiveShadow = true;
+    lwFrontPillar.castShadow = true;
+    leftWallGroup.add(lwFrontPillar);
+
+    // Window header & sill
+    const lwHeader = new THREE.Mesh(new THREE.BoxGeometry(WALL_T, 0.55, 1.9), materials.wall);
+    lwHeader.position.set(0, WALL_H - 0.275, 0.6);
+    leftWallGroup.add(lwHeader);
+
+    const lwSill = new THREE.Mesh(new THREE.BoxGeometry(WALL_T + 0.05, 0.55, 1.9), materials.wallTrim);
+    lwSill.position.set(0.02, 0.275, 0.6);
+    leftWallGroup.add(lwSill);
+
+    // Solid fallback panel when window is toggled off
+    const lwSolidFill = new THREE.Mesh(new THREE.BoxGeometry(WALL_T, WALL_H - 1.1, 1.9), materials.wall);
+    lwSolidFill.position.set(0, 1.575, 0.6);
+    lwSolidFill.visible = false;
+    leftWallGroup.add(lwSolidFill);
+
+    // --- 5B. Panoramic Rainy City / Sky Window (Edit #11, #12, #13) ---
+    const windowGroup = new THREE.Group();
+    windowGroup.position.set(0, 1.575, 0.6);
+    leftWallGroup.add(windowGroup);
+
+    // Mullion frame bars
+    const mullionV = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.05, 0.05), materials.matteBlack);
+    windowGroup.add(mullionV);
+    const mullionH = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, 1.9), materials.matteBlack);
+    mullionH.position.y = 0.25;
+    windowGroup.add(mullionH);
+
+    // Glass pane
+    const glassPane = new THREE.Mesh(new THREE.PlaneGeometry(1.88, 2.02), materials.glass);
+    glassPane.rotation.y = Math.PI / 2;
+    glassPane.position.x = 0.03;
+    windowGroup.add(glassPane);
+
+    // Exterior Skyline + Weather Canvas inside window recess
+    const winCanvas = document.createElement('canvas');
+    winCanvas.width = 384;
+    winCanvas.height = 412;
+    const winCtx = winCanvas.getContext('2d');
+    const winTex = new THREE.CanvasTexture(winCanvas);
+    winTex.colorSpace = THREE.SRGBColorSpace;
+
+    const windowBackdropMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.88, 2.04),
+      new THREE.MeshBasicMaterial({ map: winTex })
+    );
+    windowBackdropMesh.rotation.y = Math.PI / 2;
+    windowBackdropMesh.position.x = -0.07;
+    windowGroup.add(windowBackdropMesh);
+
+    // Pre-generate skyline buildings & rain drops for window
+    const buildings = Array.from({ length: 14 }, (_, i) => ({
+      x: i * 29 - 10,
+      w: 24 + (i % 3) * 10,
+      h: 110 + ((i * 47) % 155),
+      windows: Array.from({ length: 18 }, () => Math.random() > 0.42)
+    }));
+    const raindrops = Array.from({ length: 55 }, () => ({
+      x: Math.random() * 384,
+      y: Math.random() * 412,
+      len: 12 + Math.random() * 22,
+      speed: 260 + Math.random() * 240
+    }));
+    const snowflakes = Array.from({ length: 45 }, () => ({
+      x: Math.random() * 384,
+      y: Math.random() * 412,
+      r: 1.5 + Math.random() * 2.5,
+      speed: 45 + Math.random() * 55,
+      drift: Math.random() * Math.PI * 2
+    }));
+
+    // --- 5C. Smart TV, Live Visualizer & Media Card (Edit #06, #07, #08) ---
+    const tvGroup = new THREE.Group();
+    tvGroup.position.set(0.35, 1.98, -ROOM_D / 2 + 0.06);
+    rootGroup.add(tvGroup);
+
+    const tvBezel = new THREE.Mesh(new THREE.BoxGeometry(2.38, 1.38, 0.07), materials.matteBlack);
+    tvBezel.castShadow = true;
+    tvGroup.add(tvBezel);
+
+    // TV Screen High-Res CanvasTexture
+    const tvCanvas = document.createElement('canvas');
+    tvCanvas.width = 1024;
+    tvCanvas.height = 576;
+    const tvCtx = tvCanvas.getContext('2d');
+    const tvTex = new THREE.CanvasTexture(tvCanvas);
+    tvTex.colorSpace = THREE.SRGBColorSpace;
+    tvTex.minFilter = THREE.LinearFilter;
+
+    const tvScreenMat = new THREE.MeshBasicMaterial({ map: tvTex });
+    const tvScreenMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.26, 1.27), tvScreenMat);
+    tvScreenMesh.position.z = 0.038;
+    tvScreenMesh.userData = { interactType: 'tv', label: 'Smart TV (Click to Switch Visualizer)' };
+    tvGroup.add(tvScreenMesh);
+    interactiveObjects.push(tvScreenMesh);
+
+    // --- 5D. Floating Soundbar, PlayStation Icons & RGB Underglow (Edit #10) ---
+    const soundbarGroup = new THREE.Group();
+    soundbarGroup.position.set(0.35, 1.12, -ROOM_D / 2 + 0.14);
+    rootGroup.add(soundbarGroup);
+
+    const soundbarBody = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.11, 0.24), materials.matteBlack);
+    soundbarBody.castShadow = true;
+    soundbarGroup.add(soundbarBody);
+
+    // 4 Glowing PlayStation Icons (Triangle, Circle, Cross, Square)
+    const psGroup = new THREE.Group();
+    psGroup.position.set(0, 0.005, 0.125);
+    soundbarGroup.add(psGroup);
+
+    const psColors = ['#38f2af', '#ff5e7e', '#5ca8ff', '#f78ae0'];
+    const psMats = psColors.map(
+      (c) => new THREE.MeshBasicMaterial({ color: c, toneMapped: false })
+    );
+
+    // Triangle
+    const triMesh = new THREE.Mesh(new THREE.RingGeometry(0.022, 0.032, 3), psMats[0]);
+    triMesh.rotation.z = Math.PI / 2;
+    triMesh.position.x = -0.165;
+    psGroup.add(triMesh);
+
+    // Circle
+    const cirMesh = new THREE.Mesh(new THREE.RingGeometry(0.021, 0.031, 24), psMats[1]);
+    cirMesh.position.x = -0.055;
+    psGroup.add(cirMesh);
+
+    // Cross (X)
+    const crossGroup = new THREE.Group();
+    crossGroup.position.x = 0.055;
+    const xBar1 = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.011, 0.006), psMats[2]);
+    xBar1.rotation.z = Math.PI / 4;
+    const xBar2 = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.011, 0.006), psMats[2]);
+    xBar2.rotation.z = -Math.PI / 4;
+    crossGroup.add(xBar1, xBar2);
+    psGroup.add(crossGroup);
+
+    // Square
+    const sqMesh = new THREE.Mesh(new THREE.RingGeometry(0.022, 0.032, 4), psMats[3]);
+    sqMesh.rotation.z = Math.PI / 4;
+    sqMesh.position.x = 0.165;
+    psGroup.add(sqMesh);
+
+    // Addressable 16-segment RGB Soundbar Strip
+    const sbSegments = [];
+    const segCount = 16;
+    for (let i = 0; i < segCount; i++) {
+      const segMat = new THREE.MeshBasicMaterial({ color: '#00e5ff', toneMapped: false });
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.014, 0.014), segMat);
+      seg.position.set((i - (segCount - 1) / 2) * 0.105, -0.048, 0.118);
+      soundbarGroup.add(seg);
+      sbSegments.push(seg);
+    }
+
+    // --- 5E. Walnut Media Console, Subwoofers & Hardware Telemetry (Edit #09, #17, #18) ---
+    const consoleGroup = new THREE.Group();
+    consoleGroup.position.set(0.35, 0.36, -ROOM_D / 2 + 0.24);
+    rootGroup.add(consoleGroup);
+
+    const consoleCabinet = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.44, 0.44), materials.consoleWood);
+    consoleCabinet.castShadow = true;
+    consoleCabinet.receiveShadow = true;
+    consoleGroup.add(consoleCabinet);
+
+    const consoleTop = new THREE.Mesh(new THREE.BoxGeometry(2.39, 0.04, 0.48), materials.matteBlack);
+    consoleTop.position.y = 0.23;
+    consoleGroup.add(consoleTop);
+
+    // Underglow LED bar beneath console
+    const consoleLedMat = new THREE.MeshBasicMaterial({ color: '#00e5ff', toneMapped: false });
+    const consoleLedStrip = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.018, 0.02), consoleLedMat);
+    consoleLedStrip.position.set(0, -0.21, 0.22);
+    consoleGroup.add(consoleLedStrip);
+
+    // Dual Bass-Reactive Subwoofer Cones (Edit #09)
+    const subCones = [];
+    [-0.86, 0.86].forEach((sx) => {
+      const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.03, 24), materials.matteBlack);
+      bezel.rotation.x = Math.PI / 2;
+      bezel.position.set(sx, 0, 0.225);
+      consoleGroup.add(bezel);
+
+      const coneMat = new THREE.MeshStandardMaterial({ color: '#272a34', roughness: 0.35, metalness: 0.5 });
+      const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.115, 0.035, 24), coneMat);
+      cone.rotation.x = Math.PI / 2;
+      cone.position.set(sx, 0, 0.235);
+      consoleGroup.add(cone);
+      subCones.push(cone);
+    });
+
+    // Center Telemetry Display (CPU / GPU / RAM bars + Router Battery/Net LEDs) (Edit #17, #18)
+    const telemCanvas = document.createElement('canvas');
+    telemCanvas.width = 320;
+    telemCanvas.height = 128;
+    const telemCtx = telemCanvas.getContext('2d');
+    const telemTex = new THREE.CanvasTexture(telemCanvas);
+    telemTex.colorSpace = THREE.SRGBColorSpace;
+
+    const telemScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.86, 0.32),
+      new THREE.MeshBasicMaterial({ map: telemTex, toneMapped: false })
+    );
+    telemScreen.position.set(0, 0.01, 0.224);
+    consoleGroup.add(telemScreen);
+
+    // --- 5F. Glitch-Free Studio Corner Lamp & Soft Floor Glow ---
+    const lampGroup = new THREE.Group();
+    lampGroup.position.set(-1.66, 0.06, -1.48);
+    rootGroup.add(lampGroup);
+
+    const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.21, 0.045, 24), materials.matteBlack);
+    lampBase.position.y = 0.022;
+    lampGroup.add(lampBase);
+
+    const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 1.52, 16), materials.brass);
+    lampPole.position.y = 0.78;
+    lampGroup.add(lampPole);
+
+    const lampShadeMat = new THREE.MeshStandardMaterial({
+      color: '#ffbe66',
+      emissive: '#ff9d2e',
+      emissiveIntensity: 0.85,
+      roughness: 0.45,
+      side: THREE.DoubleSide
+    });
+    const lampShade = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.22, 0.3, 24, 1, true), lampShadeMat);
+    lampShade.position.y = 1.58;
+    lampGroup.add(lampShade);
+
+    const lampCap = new THREE.Mesh(new THREE.CircleGeometry(0.13, 24), materials.brass);
+    lampCap.rotation.x = -Math.PI / 2;
+    lampCap.position.y = 1.73;
+    lampGroup.add(lampCap);
+
+    const lampBulbMat = new THREE.MeshBasicMaterial({ color: '#fff3d6', toneMapped: false });
+    const lampBulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 16), lampBulbMat);
+    lampBulb.position.y = 1.54;
+    lampGroup.add(lampBulb);
+
+    // Invisible larger click target so 1 click always toggles cleanly
+    const lampHitbox = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.28, 0.28, 0.55, 12),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    lampHitbox.position.y = 1.58;
+    lampHitbox.userData = { interactType: 'lamp', label: 'Accent Lamp (Click to Toggle)' };
+    lampGroup.add(lampHitbox);
+    interactiveObjects.push(lampHitbox);
+
+    // Compact wall-safe volumetric beam (radius 0.42 never clips walls)
+    const coneCanvas = document.createElement('canvas');
+    coneCanvas.width = 64;
+    coneCanvas.height = 128;
+    const cCtx = coneCanvas.getContext('2d');
+    const cGrad = cCtx.createLinearGradient(0, 0, 0, 128);
+    cGrad.addColorStop(0, 'rgba(255, 195, 110, 0.26)');
+    cGrad.addColorStop(0.6, 'rgba(255, 180, 90, 0.06)');
+    cGrad.addColorStop(1, 'rgba(255, 180, 90, 0)');
+    cCtx.fillStyle = cGrad;
+    cCtx.fillRect(0, 0, 64, 128);
+
+    const volumetricMat = new THREE.MeshBasicMaterial({
+      map: new THREE.CanvasTexture(coneCanvas),
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide
+    });
+    const volumetricCone = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.45, 24, 1, true), volumetricMat);
+    volumetricCone.position.y = 0.78;
+    lampGroup.add(volumetricCone);
+
+    // Floating Micro Dust Motes (Edit #03)
+    const dustCount = 130;
+    const dustPositions = new Float32Array(dustCount * 3);
+    const dustSeeds = new Float32Array(dustCount);
+    for (let i = 0; i < dustCount; i++) {
+      dustPositions[i * 3] = (Math.random() - 0.5) * 4.1;
+      dustPositions[i * 3 + 1] = 0.25 + Math.random() * 2.5;
+      dustPositions[i * 3 + 2] = (Math.random() - 0.5) * 3.9;
+      dustSeeds[i] = Math.random() * Math.PI * 2;
+    }
+    const dustGeo = new THREE.BufferGeometry();
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
+    const dustMat = new THREE.PointsMaterial({
+      color: '#ffe4b5',
+      size: 0.032,
+      transparent: true,
+      opacity: 0.55,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const dustPoints = new THREE.Points(dustGeo, dustMat);
+    rootGroup.add(dustPoints);
+
+    // --- 5G. Framed Wall Poster & Neon Wall Clock / Pomodoro (Edit #16, #19) ---
+    const frameGroup = new THREE.Group();
+    frameGroup.position.set(-ROOM_W / 2 + 0.03, 1.92, -1.25);
+    frameGroup.rotation.y = Math.PI / 2;
+    rootGroup.add(frameGroup);
+
+    const frameBorder = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.92, 0.045), materials.matteBlack);
+    frameGroup.add(frameBorder);
+    const frameArt = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 0.82), materials.poster);
+    frameArt.position.z = 0.025;
+    frameGroup.add(frameArt);
+
+    // Neon Wall Clock & Pomodoro Timer (Edit #16)
+    const clockCanvas = document.createElement('canvas');
+    clockCanvas.width = 256;
+    clockCanvas.height = 128;
+    const clockCtx = clockCanvas.getContext('2d');
+    const clockTex = new THREE.CanvasTexture(clockCanvas);
+    clockTex.colorSpace = THREE.SRGBColorSpace;
+
+    const wallClockGroup = new THREE.Group();
+    wallClockGroup.position.set(-1.38, 2.52, -ROOM_D / 2 + 0.04);
+    rootGroup.add(wallClockGroup);
+
+    const clockHousing = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.34, 0.04), materials.matteBlack);
+    wallClockGroup.add(clockHousing);
+
+    const clockFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.7, 0.28),
+      new THREE.MeshBasicMaterial({ map: clockTex, toneMapped: false })
+    );
+    clockFace.position.z = 0.022;
+    clockFace.userData = { interactType: 'clock', label: 'Wall Clock (Click to Toggle 25m Pomodoro)' };
+    wallClockGroup.add(clockFace);
+    interactiveObjects.push(clockFace);
+
+    // --- 5H. Sunburst Electric Guitar & Potted Plant (Edit #21) ---
+    const guitarGroup = new THREE.Group();
+    guitarGroup.position.set(-1.12, 0.06, -1.86);
+    guitarGroup.rotation.set(-0.14, 0.32, -0.18);
+    rootGroup.add(guitarGroup);
+
+    const guitarBodyMat = new THREE.MeshStandardMaterial({
+      map: createSunburstGuitarTexture(),
+      roughness: 0.22,
+      metalness: 0.15
+    });
+    const gLower = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.055, 24), guitarBodyMat);
+    gLower.rotation.x = Math.PI / 2;
+    gLower.position.y = 0.24;
+    const gUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.055, 24), guitarBodyMat);
+    gUpper.rotation.x = Math.PI / 2;
+    gUpper.position.y = 0.44;
+    const gPickguard = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.12, 0.14, 0.06, 20),
+      new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.3 })
+    );
+    gPickguard.rotation.x = Math.PI / 2;
+    gPickguard.position.set(0.02, 0.31, 0.004);
+    const gNeck = new THREE.Mesh(
+      new THREE.BoxGeometry(0.055, 0.68, 0.03),
+      new THREE.MeshStandardMaterial({ color: '#d4a373', roughness: 0.45 })
+    );
+    gNeck.position.y = 0.82;
+    const gHead = new THREE.Mesh(
+      new THREE.BoxGeometry(0.085, 0.17, 0.03),
+      new THREE.MeshStandardMaterial({ color: '#c68b59', roughness: 0.45 })
+    );
+    gHead.position.set(0.012, 1.21, 0);
+
+    guitarGroup.add(gLower, gUpper, gPickguard, gNeck, gHead);
+    [gLower, gUpper, gNeck].forEach((part) => {
+      part.userData = { interactType: 'guitar', label: 'Electric Guitar (Click to Strum!)' };
+      interactiveObjects.push(part);
+    });
+
+    // Guitar Strum Ripple Ring
+    const strumRingMat = new THREE.MeshBasicMaterial({
+      color: '#fbbf24',
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      toneMapped: false
+    });
+    const strumRing = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.23, 32), strumRingMat);
+    strumRing.position.set(-1.12, 0.55, -1.75);
+    rootGroup.add(strumRing);
+    let guitarStrumAnim = 0;
+
+    // Potted Indoor Plant (back-right corner)
+    const plantGroup = new THREE.Group();
+    plantGroup.position.set(1.88, 0.06, -1.76);
+    rootGroup.add(plantGroup);
+
+    const potMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.19, 0.14, 0.34, 20),
+      new THREE.MeshStandardMaterial({ color: '#d6ccc2', roughness: 0.65 })
+    );
+    potMesh.position.y = 0.17;
+    plantGroup.add(potMesh);
+
+    const leafMat = new THREE.MeshStandardMaterial({ color: '#2d6a4f', roughness: 0.45, side: THREE.DoubleSide });
+    for (let i = 0; i < 9; i++) {
+      const angle = (i / 9) * Math.PI * 2;
+      const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8), leafMat);
+      leaf.scale.set(0.65, 1.45, 0.15);
+      leaf.position.set(Math.cos(angle) * 0.14, 0.44 + (i % 3) * 0.11, Math.sin(angle) * 0.14);
+      leaf.rotation.set(0.45, -angle, 0.35);
+      plantGroup.add(leaf);
+    }
+
+    // --- 5I. Area Rug, Modern Sofa, Coffee Table, Vinyl/Hologram & Mug (Edit #04, #15, #21) ---
+    const rugMesh = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.02, 2.05), materials.rug);
+    rugMesh.position.set(0.15, 0.07, 0.55);
+    rugMesh.receiveShadow = true;
+    rootGroup.add(rugMesh);
+
+    // Modern Sofa
+    const sofaGroup = new THREE.Group();
+    sofaGroup.position.set(0.22, 0.08, 1.25);
+    rootGroup.add(sofaGroup);
+
+    const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.34, 0.78), materials.sofa);
+    sofaBase.position.y = 0.17;
+    sofaBase.castShadow = true;
+    sofaBase.receiveShadow = true;
+    sofaGroup.add(sofaBase);
+
+    const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.42, 0.2), materials.sofa);
+    sofaBack.position.set(0, 0.52, 0.29);
+    sofaBack.castShadow = true;
+    sofaGroup.add(sofaBack);
+
+    [-0.87, 0.87].forEach((ax) => {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.28, 0.78), materials.sofa);
+      arm.position.set(ax, 0.45, 0);
+      arm.castShadow = true;
+      sofaGroup.add(arm);
+    });
+
+    const pillow1 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.12), materials.pillow);
+    pillow1.position.set(-0.62, 0.46, 0.12);
+    pillow1.rotation.set(-0.2, 0.25, 0.12);
+    const pillow2 = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.26, 0.12), materials.pillow);
+    pillow2.position.set(0.64, 0.45, 0.12);
+    pillow2.rotation.set(-0.2, -0.22, -0.1);
+    sofaGroup.add(pillow1, pillow2);
+
+    // Glossy Minimalist White Coffee Table (Edit #04)
+    const tableGroup = new THREE.Group();
+    tableGroup.position.set(0.22, 0.08, 0.18);
+    rootGroup.add(tableGroup);
+
+    const tableTopMesh = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.055, 0.62), materials.tableTop);
+    tableTopMesh.position.y = 0.32;
+    tableTopMesh.castShadow = true;
+    tableTopMesh.receiveShadow = true;
+    tableGroup.add(tableTopMesh);
+
+    [[-0.5, -0.24], [0.5, -0.24], [-0.5, 0.24], [0.5, 0.24]].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.016, 0.31, 12), materials.matteBlack);
+      leg.position.set(lx, 0.155, lz);
+      tableGroup.add(leg);
+    });
+
+    // Rotating Vinyl Turntable + Hologram Pyramid on Coffee Table (Edit #15)
+    const turntableGroup = new THREE.Group();
+    turntableGroup.position.set(-0.22, 0.36, 0.02);
+    tableGroup.add(turntableGroup);
+
+    const ttPlinth = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.035, 0.3), materials.consoleWood);
+    turntableGroup.add(ttPlinth);
+
+    const vinylDisc = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.125, 0.125, 0.008, 32),
+      new THREE.MeshStandardMaterial({ color: '#0c0d10', roughness: 0.18, metalness: 0.7 })
+    );
+    vinylDisc.position.set(-0.02, 0.022, 0);
+    turntableGroup.add(vinylDisc);
+
+    const vinylLabel = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.042, 0.042, 0.01, 20),
+      new THREE.MeshBasicMaterial({ color: '#ff5e7e' })
+    );
+    vinylLabel.position.set(-0.02, 0.023, 0);
+    turntableGroup.add(vinylLabel);
+
+    const toneArm = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.18), materials.brass);
+    toneArm.position.set(0.12, 0.032, -0.02);
+    toneArm.rotation.y = 0.28;
+    turntableGroup.add(toneArm);
+
+    // Floating 3D Hologram Pyramid
+    const holoMat = new THREE.MeshBasicMaterial({
+      color: '#00e5ff',
+      wireframe: true,
+      toneMapped: false
+    });
+    const holoPyramid = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), holoMat);
+    holoPyramid.position.set(-0.02, 0.16, 0);
+    turntableGroup.add(holoPyramid);
+
+    [ttPlinth, vinylDisc, holoPyramid].forEach((obj) => {
+      obj.userData = { interactType: 'gadget', label: 'Turntable & Hologram (Click to Cycle)' };
+      interactiveObjects.push(obj);
+    });
+
+    // Ceramic Coffee Mug with Steam Particles (Edit #21)
+    const mugGroup = new THREE.Group();
+    mugGroup.position.set(0.32, 0.35, -0.06);
+    tableGroup.add(mugGroup);
+
+    const mugBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.055, 0.05, 0.11, 20),
+      new THREE.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.25 })
+    );
+    mugBody.position.y = 0.055;
+    mugBody.userData = { interactType: 'mug', label: 'Hot Coffee (Click for Steam Puff)' };
+    mugGroup.add(mugBody);
+    interactiveObjects.push(mugBody);
+
+    const steamCount = 18;
+    const steamPos = new Float32Array(steamCount * 3);
+    const steamLife = new Float32Array(steamCount);
+    for (let i = 0; i < steamCount; i++) {
+      steamLife[i] = Math.random();
+      steamPos[i * 3] = (Math.random() - 0.5) * 0.04;
+      steamPos[i * 3 + 1] = 0.12 + steamLife[i] * 0.28;
+      steamPos[i * 3 + 2] = (Math.random() - 0.5) * 0.04;
+    }
+    const steamGeo = new THREE.BufferGeometry();
+    steamGeo.setAttribute('position', new THREE.BufferAttribute(steamPos, 3));
+    const steamMat = new THREE.PointsMaterial({
+      color: '#ffffff',
+      size: 0.035,
+      transparent: true,
+      opacity: 0.32,
+      depthWrite: false
+    });
+    const steamPoints = new THREE.Points(steamGeo, steamMat);
+    mugGroup.add(steamPoints);
+    let steamBoost = 0;
+
+    // --- 5J. Dual-Zone Gaming / Study Desk Wing (Edit #14) ---
+    const deskWingGroup = new THREE.Group();
+    deskWingGroup.position.set(1.78, 0.06, 0.55);
+    rootGroup.add(deskWingGroup);
+
+    // Desk slab & legs
+    const deskTop = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.045, 1.65), materials.consoleWood);
+    deskTop.position.y = 0.68;
+    deskTop.castShadow = true;
+    deskTop.receiveShadow = true;
+    deskWingGroup.add(deskTop);
+
+    [[-0.36, -0.74], [0.36, -0.74], [-0.36, 0.74], [0.36, 0.74]].forEach(([dx, dz]) => {
+      const dLeg = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.68, 0.04), materials.matteBlack);
+      dLeg.position.set(dx, 0.34, dz);
+      deskWingGroup.add(dLeg);
+    });
+
+    // Gaming Monitor
+    const miniMonStand = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 0.14), materials.matteBlack);
+    miniMonStand.position.set(0.18, 0.78, -0.15);
+    deskWingGroup.add(miniMonStand);
+
+    const miniMonFrame = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.46, 0.82), materials.matteBlack);
+    miniMonFrame.position.set(0.22, 1.02, -0.15);
+    deskWingGroup.add(miniMonFrame);
+
+    const miniMonScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.4), tvScreenMat);
+    miniMonScreen.rotation.y = -Math.PI / 2;
+    miniMonScreen.position.set(0.192, 1.02, -0.15);
+    deskWingGroup.add(miniMonScreen);
+
+    // RGB Mechanical Keyboard
+    const kbBody = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.02, 0.42), materials.matteBlack);
+    kbBody.position.set(-0.08, 0.715, -0.15);
+    deskWingGroup.add(kbBody);
+
+    const kbRgbMat = new THREE.MeshBasicMaterial({ color: '#00e5ff', toneMapped: false });
+    const kbRgb = new THREE.Mesh(new THREE.BoxGeometry(0.195, 0.008, 0.435), kbRgbMat);
+    kbRgb.position.set(-0.08, 0.706, -0.15);
+    deskWingGroup.add(kbRgb);
+
+    // Tempered Glass PC Tower with 3 Spinning RGB Fans
+    const pcCase = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.46, 0.44), materials.matteBlack);
+    pcCase.position.set(0.14, 0.93, 0.52);
+    deskWingGroup.add(pcCase);
+
+    const pcFans = [];
+    const pcFanMat = new THREE.MeshBasicMaterial({ color: '#00e5ff', wireframe: true, toneMapped: false });
+    [0.82, 0.94, 1.06].forEach((fy) => {
+      const fan = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.01, 10), pcFanMat);
+      fan.rotation.z = Math.PI / 2;
+      fan.position.set(0.016, fy, 0.52);
+      deskWingGroup.add(fan);
+      pcFans.push(fan);
+    });
+
+    // =========================================================================
+    // 6. DYNAMIC CANVAS RENDERERS (TV Channels, Idle Screensavers, Clock, Telemetry)
+    // =========================================================================
+    const matrixDrops = Array.from({ length: 48 }, () => Math.random() * 30);
+    const dvdState = { x: 240, y: 160, vx: 195, vy: 145, hue: 190 };
+
+    function renderTvCanvas(now, dt) {
+      const w = 1024;
+      const h = 576;
+      const t = now * 0.001;
+
+      if (audioState.isIdle) {
+        // --- IDLE SCREENSAVERS (Edit #08) ---
+        if (CONFIG.idleMode === 0) {
+          // 0: Sleek Flip-Clock + Date
+          const bgGrad = tvCtx.createLinearGradient(0, 0, w, h);
+          bgGrad.addColorStop(0, '#0b0e14');
+          bgGrad.addColorStop(1, '#141926');
+          tvCtx.fillStyle = bgGrad;
+          tvCtx.fillRect(0, 0, w, h);
+
+          const d = new Date();
+          let hrs = d.getHours();
+          const ampm = hrs >= 12 ? 'PM' : 'AM';
+          if (!CONFIG.clock24h) hrs = hrs % 12 || 12;
+          const hh = String(hrs).padStart(2, '0');
+          const mm = String(d.getMinutes()).padStart(2, '0');
+          const ss = String(d.getSeconds()).padStart(2, '0');
+
+          // Flip cards
+          const cards = [hh, mm, ss];
+          cards.forEach((val, idx) => {
+            const cw = 230;
+            const ch = 250;
+            const cx = 128 + idx * 268;
+            const cy = 145;
+            tvCtx.fillStyle = '#1b2130';
+            tvCtx.beginPath();
+            tvCtx.roundRect(cx, cy, cw, ch, 22);
+            tvCtx.fill();
+            tvCtx.strokeStyle = 'rgba(255,255,255,0.08)';
+            tvCtx.lineWidth = 2;
+            tvCtx.stroke();
+
+            tvCtx.fillStyle = '#f8fafc';
+            tvCtx.font = '700 132px Segoe UI, sans-serif';
+            tvCtx.textAlign = 'center';
+            tvCtx.textBaseline = 'middle';
+            tvCtx.fillText(val, cx + cw / 2, cy + ch / 2 + 6);
+
+            // Split hinge line
+            tvCtx.fillStyle = 'rgba(0,0,0,0.45)';
+            tvCtx.fillRect(cx, cy + ch / 2 - 2, cw, 4);
+          });
+
+          const dateStr = d.toLocaleDateString('en-US', {
+            weekday: 'long',
+            month: 'short',
+            day: 'numeric'
+          }).toUpperCase();
+          tvCtx.fillStyle = '#38f2ff';
+          tvCtx.font = '600 28px Segoe UI, sans-serif';
+          tvCtx.textAlign = 'center';
+          tvCtx.fillText(`${dateStr}${CONFIG.clock24h ? '' : '  •  ' + ampm}`, w / 2, 468);
+        } else if (CONFIG.idleMode === 1) {
+          // 1: Minimalist Live Weather Radar
+          tvCtx.fillStyle = '#071018';
+          tvCtx.fillRect(0, 0, w, h);
+
+          const cx = 340;
+          const cy = h / 2;
+          tvCtx.strokeStyle = 'rgba(0, 229, 255, 0.22)';
+          tvCtx.lineWidth = 2;
+          [60, 120, 180, 230].forEach((r) => {
+            tvCtx.beginPath();
+            tvCtx.arc(cx, cy, r, 0, Math.PI * 2);
+            tvCtx.stroke();
+          });
+
+          // Sweeping radar beam
+          const sweep = (t * 1.4) % (Math.PI * 2);
+          const radGrad = tvCtx.createConicGradient(sweep, cx, cy);
+          radGrad.addColorStop(0, 'rgba(0, 229, 255, 0.45)');
+          radGrad.addColorStop(0.18, 'rgba(0, 229, 255, 0.0)');
+          radGrad.addColorStop(1, 'rgba(0, 229, 255, 0.0)');
+          tvCtx.fillStyle = radGrad;
+          tvCtx.beginPath();
+          tvCtx.arc(cx, cy, 230, 0, Math.PI * 2);
+          tvCtx.fill();
+
+          const activeW = CONFIG.weatherMode === 'auto' ? sysState.liveWeather : CONFIG.weatherMode;
+          tvCtx.fillStyle = '#f8fafc';
+          tvCtx.textAlign = 'left';
+          tvCtx.font = '700 84px Segoe UI, sans-serif';
+          tvCtx.fillText(`${sysState.tempC}°C`, 640, 255);
+          tvCtx.fillStyle = '#38f2ff';
+          tvCtx.font = '600 32px Segoe UI, sans-serif';
+          tvCtx.fillText(activeW.toUpperCase(), 644, 315);
+          tvCtx.fillStyle = '#94a3b8';
+          tvCtx.font = '500 22px Segoe UI, sans-serif';
+          tvCtx.fillText('ATMOSPHERIC TELEMETRY', 644, 360);
+        } else if (CONFIG.idleMode === 2) {
+          // 2: Bouncing Retro Neon DVD Logo
+          tvCtx.fillStyle = '#07080c';
+          tvCtx.fillRect(0, 0, w, h);
+
+          dvdState.x += dvdState.vx * dt;
+          dvdState.y += dvdState.vy * dt;
+          const bw = 210;
+          const bh = 96;
+          if (dvdState.x <= 20 || dvdState.x + bw >= w - 20) {
+            dvdState.vx *= -1;
+            dvdState.hue = (dvdState.hue + 67) % 360;
+          }
+          if (dvdState.y <= 20 || dvdState.y + bh >= h - 20) {
+            dvdState.vy *= -1;
+            dvdState.hue = (dvdState.hue + 67) % 360;
+          }
+
+          const col = `hsl(${dvdState.hue}, 95%, 62%)`;
+          tvCtx.strokeStyle = col;
+          tvCtx.lineWidth = 5;
+          tvCtx.beginPath();
+          tvCtx.roundRect(dvdState.x, dvdState.y, bw, bh, 18);
+          tvCtx.stroke();
+
+          tvCtx.fillStyle = col;
+          tvCtx.font = 'italic 900 54px Segoe UI, sans-serif';
+          tvCtx.textAlign = 'center';
+          tvCtx.textBaseline = 'middle';
+          tvCtx.fillText('STUDIO', dvdState.x + bw / 2, dvdState.y + bh / 2 + 3);
+        } else {
+          // 3: Classic NO SIGNAL CRT Static (Matching Original Recording!)
+          const cell = 12;
+          for (let y = 0; y < h; y += cell) {
+            for (let x = 0; x < w; x += cell) {
+              const v = Math.floor(Math.random() * 175);
+              tvCtx.fillStyle = `rgb(${v},${v},${v})`;
+              tvCtx.fillRect(x, y, cell, cell);
+            }
+          }
+          tvCtx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+          tvCtx.fillRect(w / 2 - 220, h / 2 - 44, 440, 88);
+          tvCtx.strokeStyle = 'rgba(255,255,255,0.28)';
+          tvCtx.lineWidth = 3;
+          tvCtx.strokeRect(w / 2 - 220, h / 2 - 44, 440, 88);
+
+          tvCtx.fillStyle = '#ffffff';
+          tvCtx.font = '700 44px Consolas, monospace';
+          tvCtx.textAlign = 'center';
+          tvCtx.textBaseline = 'middle';
+          tvCtx.fillText('NO SIGNAL', w / 2, h / 2 + 2);
+        }
+      } else {
+        // --- ACTIVE AUDIO VISUALIZER CHANNELS (Edit #07) ---
+        const ch = CONFIG.tvChannel;
+        if (ch === 0) {
+          // Channel 1: Dual-Wave Aurora Spectrum (Signature Video Style Upgraded!)
+          const bg = tvCtx.createLinearGradient(0, 0, 0, h);
+          bg.addColorStop(0, '#070a12');
+          bg.addColorStop(1, '#101424');
+          tvCtx.fillStyle = bg;
+          tvCtx.fillRect(0, 0, w, h);
+
+          const hue1 = (t * 28 + audioState.bass * 90) % 360;
+          const hue2 = (hue1 + 115) % 360;
+
+          for (let layer = 0; layer < 2; layer++) {
+            const grad = tvCtx.createLinearGradient(0, h * 0.25, w, h * 0.9);
+            grad.addColorStop(0, `hsla(${layer === 0 ? hue1 : hue2}, 95%, 58%, 0.78)`);
+            grad.addColorStop(1, `hsla(${(layer === 0 ? hue1 : hue2) + 55}, 95%, 52%, 0.25)`);
+
+            tvCtx.fillStyle = grad;
+            tvCtx.beginPath();
+            tvCtx.moveTo(0, h);
+            const steps = 48;
+            for (let i = 0; i <= steps; i++) {
+              const idx = Math.floor((i / steps) * 63);
+              const mirrorIdx = layer === 0 ? idx : 63 - idx;
+              const amp = audioState.smooth[mirrorIdx] * 360;
+              const wave = Math.sin(i * 0.28 + t * (3.2 + layer)) * 22;
+              const px = (i / steps) * w;
+              const py = h - 45 - amp - Math.max(0, wave * audioState.energy * 2.2);
+              tvCtx.lineTo(px, Math.max(48, py));
+            }
+            tvCtx.lineTo(w, h);
+            tvCtx.closePath();
+            tvCtx.fill();
+          }
+        } else if (ch === 1) {
+          // Channel 2: 3D Circular Bass Core
+          tvCtx.fillStyle = '#070910';
+          tvCtx.fillRect(0, 0, w, h);
+
+          const cx = w / 2;
+          const cy = h / 2;
+          const baseR = 95 + audioState.bass * 75;
+          const hue = (t * 40) % 360;
+
+          const bars = 64;
+          for (let i = 0; i < bars; i++) {
+            const ang = (i / bars) * Math.PI * 2 + t * 0.6;
+            const len = 18 + audioState.smooth[i] * 175;
+            tvCtx.strokeStyle = `hsl(${(hue + i * 3) % 360}, 95%, 60%)`;
+            tvCtx.lineWidth = 7;
+            tvCtx.lineCap = 'round';
+            tvCtx.beginPath();
+            tvCtx.moveTo(cx + Math.cos(ang) * baseR, cy + Math.sin(ang) * baseR);
+            tvCtx.lineTo(cx + Math.cos(ang) * (baseR + len), cy + Math.sin(ang) * (baseR + len));
+            tvCtx.stroke();
+          }
+
+          tvCtx.fillStyle = `hsla(${hue}, 90%, 55%, 0.25)`;
+          tvCtx.beginPath();
+          tvCtx.arc(cx, cy, baseR * 0.85, 0, Math.PI * 2);
+          tvCtx.fill();
+        } else if (ch === 2) {
+          // Channel 3: Retro 80s Synthwave Grid
+          const sky = tvCtx.createLinearGradient(0, 0, 0, h * 0.56);
+          sky.addColorStop(0, '#0d0424');
+          sky.addColorStop(1, '#3b0764');
+          tvCtx.fillStyle = sky;
+          tvCtx.fillRect(0, 0, w, h * 0.56);
+
+          // Retro sun
+          const sunR = 115 + audioState.bass * 25;
+          const sunGrad = tvCtx.createLinearGradient(0, 70, 0, 310);
+          sunGrad.addColorStop(0, '#fde047');
+          sunGrad.addColorStop(0.5, '#f97316');
+          sunGrad.addColorStop(1, '#ec4899');
+          tvCtx.fillStyle = sunGrad;
+          tvCtx.beginPath();
+          tvCtx.arc(w / 2, h * 0.44, sunR, 0, Math.PI * 2);
+          tvCtx.fill();
+
+          // Ground grid
+          tvCtx.fillStyle = '#090314';
+          tvCtx.fillRect(0, h * 0.56, w, h * 0.44);
+          tvCtx.strokeStyle = '#f43f5e';
+          tvCtx.lineWidth = 2.5;
+
+          const horizon = h * 0.56;
+          for (let i = -10; i <= 10; i++) {
+            tvCtx.beginPath();
+            tvCtx.moveTo(w / 2 + i * 45, horizon);
+            tvCtx.lineTo(w / 2 + i * 190, h);
+            tvCtx.stroke();
+          }
+          const scroll = (t * (1.8 + audioState.bass * 3)) % 1;
+          for (let r = 0; r < 8; r++) {
+            const p = Math.pow((r + scroll) / 8, 1.8);
+            const gy = horizon + p * (h - horizon);
+            tvCtx.beginPath();
+            tvCtx.moveTo(0, gy);
+            tvCtx.lineTo(w, gy);
+            tvCtx.stroke();
+          }
+        } else if (ch === 3) {
+          // Channel 4: Classic Studio Bar EQ
+          tvCtx.fillStyle = '#090b10';
+          tvCtx.fillRect(0, 0, w, h);
+
+          const count = 32;
+          const gap = 8;
+          const bw = (w - 120 - gap * (count - 1)) / count;
+          for (let i = 0; i < count; i++) {
+            const val = audioState.smooth[i * 2];
+            const bh = Math.max(14, val * 430);
+            const x = 60 + i * (bw + gap);
+            const y = h - 55 - bh;
+            const g = tvCtx.createLinearGradient(0, h - 55, 0, y);
+            g.addColorStop(0, '#00e5ff');
+            g.addColorStop(0.65, '#8b5cf6');
+            g.addColorStop(1, '#f43f5e');
+            tvCtx.fillStyle = g;
+            tvCtx.beginPath();
+            tvCtx.roundRect(x, y, bw, bh, 6);
+            tvCtx.fill();
+          }
+        } else if (ch === 4) {
+          // Channel 5: Matrix Digital Rain
+          tvCtx.fillStyle = 'rgba(4, 12, 8, 0.24)';
+          tvCtx.fillRect(0, 0, w, h);
+
+          tvCtx.fillStyle = audioState.bass > 0.45 ? '#6ee7b7' : '#10b981';
+          tvCtx.font = '700 22px Consolas, monospace';
+          const chars = '01アイウエオカキクケコサシスセソ79XYZ';
+          for (let i = 0; i < matrixDrops.length; i++) {
+            const chText = chars[Math.floor(Math.random() * chars.length)];
+            const x = 24 + i * 21;
+            const y = matrixDrops[i] * 22;
+            tvCtx.fillText(chText, x, y);
+            matrixDrops[i] += dt * (11 + audioState.energy * 28);
+            if (y > h && Math.random() > 0.92) matrixDrops[i] = 0;
+          }
+        } else if (ch === 5) {
+          // Channel 6: Lo-Fi Cozy Night Window
+          const g = tvCtx.createLinearGradient(0, 0, 0, h);
+          g.addColorStop(0, '#0f172a');
+          g.addColorStop(1, '#1e1b4b');
+          tvCtx.fillStyle = g;
+          tvCtx.fillRect(0, 0, w, h);
+
+          for (let i = 0; i < 16; i++) {
+            const bx = 90 + ((i * 137) % (w - 180));
+            const by = 180 + ((i * 89) % (h - 240));
+            const r = 18 + (i % 4) * 10 + audioState.mid * 25;
+            tvCtx.fillStyle = i % 2 === 0 ? 'rgba(251, 191, 36, 0.25)' : 'rgba(244, 114, 182, 0.22)';
+            tvCtx.beginPath();
+            tvCtx.arc(bx, by, r, 0, Math.PI * 2);
+            tvCtx.fill();
+          }
+        } else if (ch === 6) {
+          // Channel 7: Full-Screen Spotify / Media Cinema Display
+          const bg = tvCtx.createLinearGradient(0, 0, w, h);
+          bg.addColorStop(0, '#090d16');
+          bg.addColorStop(1, '#131b2e');
+          tvCtx.fillStyle = bg;
+          tvCtx.fillRect(0, 0, w, h);
+
+          const hasThumb = mediaState.thumbImg && mediaState.thumbImg.complete && mediaState.thumbImg.naturalWidth > 0;
+          if (hasThumb) {
+            tvCtx.save();
+            tvCtx.globalAlpha = 0.22;
+            tvCtx.drawImage(mediaState.thumbImg, -40, -40, w + 80, h + 80);
+            tvCtx.restore();
+          }
+
+          // Large Album Cover Card
+          const artX = 76, artY = 108, artS = 320;
+          tvCtx.fillStyle = '#1e293b';
+          tvCtx.beginPath();
+          tvCtx.roundRect(artX, artY, artS, artS, 24);
+          tvCtx.fill();
+          if (hasThumb) {
+            tvCtx.save();
+            tvCtx.beginPath();
+            tvCtx.roundRect(artX, artY, artS, artS, 24);
+            tvCtx.clip();
+            tvCtx.drawImage(mediaState.thumbImg, artX, artY, artS, artS);
+            tvCtx.restore();
+          } else {
+            tvCtx.fillStyle = '#1db954';
+            tvCtx.beginPath();
+            tvCtx.arc(artX + artS / 2, artY + artS / 2, 95 + audioState.bass * 25, 0, Math.PI * 2);
+            tvCtx.fill();
+          }
+
+          // Song Title & Artist
+          tvCtx.textAlign = 'left';
+          tvCtx.fillStyle = '#38f2ff';
+          tvCtx.font = '700 22px Segoe UI, sans-serif';
+          tvCtx.fillText('NOW PLAYING', 440, 155);
+
+          tvCtx.fillStyle = '#ffffff';
+          tvCtx.font = '700 44px Segoe UI, sans-serif';
+          const bigTitle = (mediaState.title || 'Play Spotify or Any Music').slice(0, 22);
+          tvCtx.fillText(bigTitle, 440, 215);
+
+          tvCtx.fillStyle = '#cbd5e1';
+          tvCtx.font = '500 30px Segoe UI, sans-serif';
+          const bigArtist = (mediaState.artist || 'Waiting for media session...').slice(0, 28);
+          tvCtx.fillText(bigArtist, 440, 268);
+
+          // Live Mini EQ Bars inside Cinema Card
+          for (let i = 0; i < 24; i++) {
+            const bh = 12 + audioState.smooth[i * 2] * 115;
+            tvCtx.fillStyle = i % 2 === 0 ? '#1db954' : '#00e5ff';
+            tvCtx.fillRect(440 + i * 21, 428 - bh, 14, bh);
+          }
+        } else {
+          // Channel 8: Real Local MP4 / WebM Video Screen
+          tvCtx.fillStyle = '#050608';
+          tvCtx.fillRect(0, 0, w, h);
+          if (tvVideoEl.readyState >= 2) {
+            tvCtx.drawImage(tvVideoEl, 0, 0, w, h);
+          } else {
+            tvCtx.fillStyle = '#f8fafc';
+            tvCtx.font = '700 34px Segoe UI, sans-serif';
+            tvCtx.textAlign = 'center';
+            tvCtx.fillText('DROP ANY .MP4 VIDEO ON DESKTOP TO WATCH HERE', w / 2, h / 2);
+          }
+        }
+
+       // --- ROCKSDANISTER-STYLE FULL MEDIA ARTWORK + VISUALIZER OVERLAY ---
+        if (mediaState.hasTrack && mediaState.title && ch < 6) {
+          const hasThumb = mediaState.thumbImg && mediaState.thumbImg.complete && mediaState.thumbImg.naturalWidth > 0;
+          if (hasThumb) {
+            tvCtx.save();
+            tvCtx.globalAlpha = 0.42;
+            tvCtx.drawImage(mediaState.thumbImg, 0, 0, w, h);
+            tvCtx.restore();
+          }
+
+          // Top frosted glass media banner with Thumbnail + Title + Artist
+          const cardW = w - 64;
+          const cardH = 128;
+          const cx = 32;
+          const cy = 26;
+
+          tvCtx.fillStyle = 'rgba(8, 10, 16, 0.76)';
+          tvCtx.beginPath();
+          tvCtx.roundRect(cx, cy, cardW, cardH, 18);
+          tvCtx.fill();
+          tvCtx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+          tvCtx.lineWidth = 2;
+          tvCtx.stroke();
+
+          if (hasThumb) {
+            tvCtx.save();
+            tvCtx.beginPath();
+            tvCtx.roundRect(cx + 14, cy + 14, 100, 100, 12);
+            tvCtx.clip();
+            tvCtx.drawImage(mediaState.thumbImg, cx + 14, cy + 14, 100, 100);
+            tvCtx.restore();
+          } else {
+            tvCtx.fillStyle = CONFIG.accentColor;
+            tvCtx.beginPath();
+            tvCtx.arc(cx + 64, cy + 64, 38, 0, Math.PI * 2);
+            tvCtx.fill();
+          }
+
+          tvCtx.textAlign = 'left';
+          tvCtx.fillStyle = '#ffffff';
+          tvCtx.font = '700 30px Segoe UI, sans-serif';
+          const titleClip = mediaState.title.length > 42 ? mediaState.title.slice(0, 41) + '…' : mediaState.title;
+          tvCtx.fillText(titleClip, cx + 134, cy + 52);
+
+          tvCtx.fillStyle = '#cbd5e1';
+          tvCtx.font = '500 22px Segoe UI, sans-serif';
+          const artistClip = (mediaState.artist || 'Now Playing').slice(0, 48);
+          tvCtx.fillText(artistClip, cx + 134, cy + 86);
+
+          mediaState.progress = (mediaState.progress + dt * 0.015) % 1;
+          tvCtx.fillStyle = 'rgba(255,255,255,0.18)';
+          tvCtx.fillRect(cx + 134, cy + 104, cardW - 160, 5);
+          tvCtx.fillStyle = CONFIG.accentColor;
+          tvCtx.fillRect(cx + 134, cy + 104, (cardW - 160) * mediaState.progress, 5);
+        }
+      }
+
+      tvTex.needsUpdate = true;
+    }
+
+    // Sample dominant RGB from TV Canvas to drive Ambilight Wall Bounce (Edit #02)
+    const ambilightTargetColor = new THREE.Color('#00e5ff');
+    function updateAmbilightFromTv() {
+      if (CONFIG.ambilightStrength <= 0.01) {
+        ambilightLight.intensity = 0;
+        return;
+      }
+      const imgData = tvCtx.getImageData(120, 100, 780, 380).data;
+      let r = 0, g = 0, b = 0, count = 0;
+      const stride = 4 * 96; // Fast sparse sample
+      for (let i = 0; i < imgData.length; i += stride) {
+        r += imgData[i];
+        g += imgData[i + 1];
+        b += imgData[i + 2];
+        count++;
+      }
+      if (count > 0) {
+        ambilightTargetColor.setRGB(r / (count * 255), g / (count * 255), b / (count * 255));
+        ambilightLight.color.lerp(ambilightTargetColor, 0.16);
+        const targetIntensity = (audioState.isIdle ? 0.95 : 2.1 + audioState.energy * 3.2) * CONFIG.ambilightStrength;
+        ambilightLight.intensity += (targetIntensity - ambilightLight.intensity) * 0.16;
+      }
+    }
+
+    // Render Wall Clock & Pomodoro Timer (Edit #16)
+    let lastClockSec = -1;
+    function renderWallClock(now, dt) {
+      if (pomodoroState.active) {
+        pomodoroState.remainingSec = Math.max(0, pomodoroState.remainingSec - dt);
+        if (pomodoroState.remainingSec === 0) {
+          pomodoroState.active = false;
+          showToast('Pomodoro 25m Focus Complete!');
+        }
+      }
+
+      const secMarker = pomodoroState.active ? Math.floor(pomodoroState.remainingSec) : new Date().getSeconds();
+      if (secMarker === lastClockSec) return;
+      lastClockSec = secMarker;
+
+      clockCtx.fillStyle = '#0b0d12';
+      clockCtx.fillRect(0, 0, 256, 128);
+
+      if (pomodoroState.active) {
+        const mins = String(Math.floor(pomodoroState.remainingSec / 60)).padStart(2, '0');
+        const secs = String(Math.floor(pomodoroState.remainingSec % 60)).padStart(2, '0');
+        clockCtx.fillStyle = '#fb7185';
+        clockCtx.font = '700 54px Consolas, monospace';
+        clockCtx.textAlign = 'center';
+        clockCtx.textBaseline = 'middle';
+        clockCtx.fillText(`${mins}:${secs}`, 128, 56);
+
+        clockCtx.fillStyle = '#fda4af';
+        clockCtx.font = '600 18px Segoe UI, sans-serif';
+        clockCtx.fillText('FOCUS TIMER', 128, 102);
+      } else {
+        const d = new Date();
+        let h = d.getHours();
+        if (!CONFIG.clock24h) h = h % 12 || 12;
+        const m = String(d.getMinutes()).padStart(2, '0');
+        clockCtx.fillStyle = CONFIG.accentColor;
+        clockCtx.font = '700 58px Consolas, monospace';
+        clockCtx.textAlign = 'center';
+        clockCtx.textBaseline = 'middle';
+        clockCtx.fillText(`${String(h).padStart(2, '0')}:${m}`, 128, 66);
+      }
+      clockTex.needsUpdate = true;
+    }
+
+    // Render Console Hardware Telemetry + Battery/Ping LEDs (Edit #17, #18)
+    let lastTelemTime = 0;
+    function renderTelemetry(now) {
+      if (now - lastTelemTime < 220) return;
+      lastTelemTime = now;
+
+      // Subtle realistic fluctuation when running standalone
+      if (!window.__livelySysActive) {
+        sysState.cpu = Math.round(18 + 14 * Math.sin(now * 0.0012) + audioState.energy * 22);
+        sysState.gpu = Math.round(24 + 18 * Math.cos(now * 0.0009) + audioState.bass * 30);
+        sysState.ram = 46;
+      }
+
+      telemCtx.fillStyle = '#090b10';
+      telemCtx.fillRect(0, 0, 320, 128);
+
+      const bars = [
+        { label: 'CPU', val: sysState.cpu, col: '#38f2ff' },
+        { label: 'GPU', val: sysState.gpu, col: '#a855f7' },
+        { label: 'RAM', val: sysState.ram, col: '#34d399' }
+      ];
+
+      bars.forEach((b, i) => {
+        const y = 20 + i * 34;
+        telemCtx.fillStyle = '#9ca3af';
+        telemCtx.font = '700 16px Consolas, monospace';
+        telemCtx.textAlign = 'left';
+        telemCtx.fillText(b.label, 14, y + 14);
+
+        telemCtx.fillStyle = 'rgba(255,255,255,0.1)';
+        telemCtx.fillRect(58, y + 2, 165, 14);
+
+        telemCtx.fillStyle = b.col;
+        telemCtx.fillRect(58, y + 2, Math.min(165, (b.val / 100) * 165), 14);
+
+        telemCtx.fillStyle = '#f3f4f6';
+        telemCtx.fillText(`${b.val}%`, 232, y + 14);
+      });
+
+      // Battery & Network Status LEDs on right side
+      const batCol = sysState.battery > 50 ? '#22c55e' : sysState.battery > 20 ? '#f59e0b' : '#ef4444';
+      telemCtx.fillStyle = batCol;
+      telemCtx.beginPath();
+      telemCtx.arc(296, 36, 7, 0, Math.PI * 2);
+      telemCtx.fill();
+
+      const netPulse = Math.sin(now * 0.012) > 0 ? '#38bdf8' : '#0284c7';
+      telemCtx.fillStyle = netPulse;
+      telemCtx.beginPath();
+      telemCtx.arc(296, 86, 7, 0, Math.PI * 2);
+      telemCtx.fill();
+
+      telemTex.needsUpdate = true;
+    }
+
+    // Render Panoramic Window Skyline, Time-of-Day & Weather (Edit #11, #12, #13)
+    function renderWindowView(now, dt) {
+      if (!CONFIG.showWindow) return;
+
+      // Determine time phase
+      let phase = CONFIG.timeOfDay;
+      if (phase === 'auto') {
+        const hr = new Date().getHours();
+        if (hr >= 6 && hr < 10) phase = 'morning';
+        else if (hr >= 10 && hr < 17) phase = 'day';
+        else if (hr >= 17 && hr < 20) phase = 'sunset';
+        else phase = 'midnight';
+      }
+
+      const skyPalettes = {
+        morning: ['#1e3a5f', '#f59e0b', '#fde68a', '#ffdca8', 0.85],
+        day: ['#0284c7', '#38bdf8', '#bae6fd', '#ffffff', 1.05],
+        sunset: ['#1e1b4b', '#be185d', '#fb923c', '#ff9e6d', 0.78],
+        midnight: ['#050711', '#0f172a', '#1e1b4b', '#8ea8d8', 0.36]
+      };
+      const [cTop, cMid, cBot, sunCol, sunInt] = skyPalettes[phase];
+      sunLight.color.lerp(new THREE.Color(sunCol), 0.05);
+      sunLight.intensity += (sunInt - sunLight.intensity) * 0.05;
+
+      const grad = winCtx.createLinearGradient(0, 0, 0, 412);
+      grad.addColorStop(0, cTop);
+      grad.addColorStop(0.55, cMid);
+      grad.addColorStop(1, cBot);
+      winCtx.fillStyle = grad;
+      winCtx.fillRect(0, 0, 384, 412);
+
+      // Skyline buildings
+      buildings.forEach((b) => {
+        winCtx.fillStyle = phase === 'day' || phase === 'morning' ? '#1e293b' : '#090d16';
+        winCtx.fillRect(b.x, 412 - b.h, b.w, b.h);
+        if (phase === 'midnight' || phase === 'sunset') {
+          winCtx.fillStyle = 'rgba(253, 224, 71, 0.55)';
+          for (let r = 0; r < 6; r++) {
+            for (let c = 0; c < 3; c++) {
+              if (b.windows[(r * 3 + c) % b.windows.length]) {
+                winCtx.fillRect(b.x + 4 + c * 7, 412 - b.h + 12 + r * 18, 4, 8);
+              }
+            }
+          }
+        }
+      });
+
+      const weather = CONFIG.weatherMode === 'auto' ? sysState.liveWeather : CONFIG.weatherMode;
+      if (weather === 'storm' && Math.random() > 0.985) {
+        winCtx.fillStyle = 'rgba(224, 242, 254, 0.45)';
+        winCtx.fillRect(0, 0, 384, 412);
+      }
+
+      if (weather === 'rain' || weather === 'storm') {
+        winCtx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
+        winCtx.lineWidth = 1.5;
+        raindrops.forEach((rd) => {
+          rd.y += rd.speed * dt;
+          rd.x -= 35 * dt;
+          if (rd.y > 412) {
+            rd.y = -20;
+            rd.x = Math.random() * 400;
+          }
+          winCtx.beginPath();
+          winCtx.moveTo(rd.x, rd.y);
+          winCtx.lineTo(rd.x - 3, rd.y + rd.len);
+          winCtx.stroke();
+        });
+      } else if (weather === 'snow') {
+        winCtx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        snowflakes.forEach((sf) => {
+          sf.y += sf.speed * dt;
+          sf.x += Math.sin(now * 0.002 + sf.drift) * 18 * dt;
+          if (sf.y > 412) {
+            sf.y = -10;
+            sf.x = Math.random() * 384;
+          }
+          winCtx.beginPath();
+          winCtx.arc(sf.x, sf.y, sf.r, 0, Math.PI * 2);
+          winCtx.fill();
+        });
+      }
+
+      winTex.needsUpdate = true;
+    }
+
+    // =========================================================================
+    // 7. AMBIENT BACKGROUND VOID RENDERER (Edit #28)
+    // =========================================================================
+    const bgCanvas = document.getElementById('bg-canvas');
+    const bgCtx = bgCanvas.getContext('2d');
+    const bgStars = Array.from({ length: 110 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 0.6 + Math.random() * 1.4,
+      phase: Math.random() * Math.PI * 2
+    }));
+
+    function resizeBackground() {
+      bgCanvas.width = window.innerWidth;
+      bgCanvas.height = window.innerHeight;
+    }
+    resizeBackground();
+
+    function renderBackground(now) {
+      const w = bgCanvas.width;
+      const h = bgCanvas.height;
+      const mode = Number(CONFIG.backdropMode);
+
+      if (mode === 1) {
+        // Pure OLED Black
+        bgCtx.fillStyle = '#000000';
+        bgCtx.fillRect(0, 0, w, h);
+        return;
+      }
+
+      // Studio radial vignette base
+      const grad = bgCtx.createRadialGradient(w * 0.58, h * 0.48, 40, w * 0.5, h * 0.5, Math.max(w, h) * 0.75);
+      grad.addColorStop(0, '#181920');
+      grad.addColorStop(0.55, '#0c0d11');
+      grad.addColorStop(1, '#040406');
+      bgCtx.fillStyle = grad;
+      bgCtx.fillRect(0, 0, w, h);
+
+      if (mode === 2) {
+        // Deep Space Starfield
+        const t = now * 0.0015;
+        bgStars.forEach((s) => {
+          const alpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t + s.phase));
+          bgCtx.fillStyle = `rgba(226, 232, 240, ${alpha})`;
+          bgCtx.beginPath();
+          bgCtx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+          bgCtx.fill();
+        });
+      } else if (mode === 3) {
+        // Animated Aurora Mesh
+        const t = now * 0.0006;
+        const ax = w * (0.55 + 0.14 * Math.sin(t));
+        const ay = h * (0.42 + 0.1 * Math.cos(t * 1.3));
+        const aGrad = bgCtx.createRadialGradient(ax, ay, 20, ax, ay, w * 0.45);
+        aGrad.addColorStop(0, 'rgba(0, 229, 255, 0.12)');
+        aGrad.addColorStop(0.5, 'rgba(139, 92, 246, 0.07)');
+        aGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        bgCtx.fillStyle = aGrad;
+        bgCtx.fillRect(0, 0, w, h);
+      }
+    }
+
+    // =========================================================================
+    // 8. CAMERA PRESETS, MOUSE PARALLAX & IDLE BREATHING ORBIT (Edit #20, #23)
+    // =========================================================================
+    const CAMERA_PRESETS = [
+      { pos: new THREE.Vector3(7.4, 5.7, 7.6), target: new THREE.Vector3(0.0, 1.05, 0.0) },     // 0: Classic Isometric
+      { pos: new THREE.Vector3(2.9, 2.55, 3.6), target: new THREE.Vector3(0.35, 1.55, -1.7) },   // 1: Close-Up TV & Soundbar
+      { pos: new THREE.Vector3(3.6, 1.75, 4.3), target: new THREE.Vector3(0.15, 1.15, -0.4) },   // 2: Cozy Couch Low-Angle
+      { pos: new THREE.Vector3(5.2, 8.6, 5.4), target: new THREE.Vector3(0.25, 0.7, 0.2) }       // 3: Architectural Top-Down
+    ];
+
+    const currentCamPos = CAMERA_PRESETS[0].pos.clone();
+    const currentCamTarget = CAMERA_PRESETS[0].target.clone();
+
+    const pointer = { x: 0, y: 0, lastMove: performance.now() };
+    window.addEventListener('pointermove', (e) => {
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = (e.clientY / window.innerHeight) * 2 - 1;
+      pointer.lastMove = performance.now();
+    });
+
+    // =========================================================================
+    // 9. INTERACTIVE RAYCASTING & DRAG-AND-DROP POSTER (Edit #19, #21)
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const clickNdc = new THREE.Vector2();
+
+    webglCanvas.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      clickNdc.x = (e.clientX / window.innerWidth) * 2 - 1;
+      clickNdc.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(clickNdc, camera);
+      const hits = raycaster.intersectObjects(interactiveObjects, false);
+      if (!hits.length) return;
+
+      const nowClick = performance.now();
+      if (nowClick - (window.__lastObjClick || 0) < 320) return;
+      window.__lastObjClick = nowClick;
+
+      const type = hits[0].object.userData.interactType;
+      if (type === 'tv') {
+        CONFIG.tvChannel = (Number(CONFIG.tvChannel) + 1) % 8;
+        CONFIG.tvPreviewUntil = nowClick + 7000;
+        document.getElementById('ui-tvChannel').value = String(CONFIG.tvChannel);
+        const names = ['Dual-Wave Spectrum', '3D Circular Bass Core', '80s Synthwave Grid', 'Studio Bar EQ', 'Matrix Rain', 'Lo-Fi Window', 'Spotify / Media         Cinema', 'MP4 Video Player'];
+        showToast(`TV Channel: ${names[CONFIG.tvChannel]}`);
+      } else if (type === 'soundbar') {
+        const localX = hits[0].point.x - soundbarGroup.position.x;
+        if (localX < -0.25) playTrackAt(jukebox.index - 1);
+        else if (localX > 0.25) playTrackAt(jukebox.index + 1);
+        else if (jukebox.playlist.length) {
+          if (jukebox.audioEl.paused) { jukebox.audioEl.play(); showToast('Music Resumed ▶'); }
+          else { jukebox.audioEl.pause(); showToast('Music Paused ⏸'); }
+        } else {
+          playTrackAt(0);
+        }
+      } else if (type === 'lamp') {
+        CONFIG.lampOn = !CONFIG.lampOn;
+        applyLampState();
+        showToast(`Accent Lamp: ${CONFIG.lampOn ? 'ON' : 'OFF'}`);
+      } else if (type === 'guitar') {
+        guitarStrumAnim = 1.0;
+        showToast('Strumming Electric Guitar ♪');
+      } else if (type === 'mug') {
+        steamBoost = 1.5;
+        showToast('Fresh Hot Coffee Steam ☕');
+      } else if (type === 'clock') {
+        pomodoroState.active = !pomodoroState.active;
+        if (pomodoroState.active && pomodoroState.remainingSec <= 0) {
+          pomodoroState.remainingSec = 25 * 60;
+        }
+        lastClockSec = -1;
+        showToast(pomodoroState.active ? 'Pomodoro 25m Focus Started' : 'Wall Clock Mode');
+      } else if (type === 'gadget') {
+        const modes = ['both', 'vinyl', 'hologram', 'none'];
+        const nextIdx = (modes.indexOf(CONFIG.tableGadget) + 1) % modes.length;
+        CONFIG.tableGadget = modes[nextIdx];
+        document.getElementById('ui-tableGadget').value = CONFIG.tableGadget;
+        applyGadgetVisibility();
+        showToast(`Table Gadget: ${CONFIG.tableGadget.toUpperCase()}`);
+      }
+    });
+
+    // Drag-and-drop Audio files (MP3/WAV) OR Custom Wall Poster images onto desktop
+    window.addEventListener('dragover', (e) => e.preventDefault());
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const files = Array.from(e.dataTransfer?.files || []);
+      if (!files.length) return;
+
+const videoFile = files.find((f) => f.type.startsWith('video/') || /\.(mp4|webm|mkv|mov)$/i.test(f.name));
+      if (videoFile) {
+        tvVideoEl.src = URL.createObjectURL(videoFile);
+        tvVideoEl.play().catch(() => {});
+        CONFIG.tvChannel = 7;
+        document.getElementById('ui-tvChannel').value = '7';
+        audioState.isIdle = false;
+        showToast(`Playing Video: ${videoFile.name}`);
+        return;
+      }
+
+      const audioFiles = files.filter((f) => f.type.startsWith('audio/') || /\.(mp3|wav|ogg|m4a|flac)$/i.test(f.name));      if (audioFiles.length) {
+        jukebox.playlist = audioFiles.map((f) => ({
+          name: f.name.replace(/\.[^/.]+$/, ''),
+          url: URL.createObjectURL(f)
+        }));
+        playTrackAt(0);
+        return;
+      }
+
+      const imgFile = files.find((f) => f.type.startsWith('image/'));
+      if (!imgFile) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        loadCustomPosterUrl(ev.target.result);
+        showToast('Custom Wall Poster Applied!');
+      };
+      reader.readAsDataURL(imgFile);
+    });
+
+    function loadCustomPosterUrl(url) {
+      if (!url) return;
+      const img = new Image();
+      img.onload = () => {
+        const tex = new THREE.Texture(img);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.needsUpdate = true;
+        materials.poster.map = tex;
+        materials.poster.needsUpdate = true;
+      };
+      img.src = url;
+    }
+
+    // =========================================================================
+    // 10. CONFIGURATION APPLIERS & KELVIN LAMP CONVERTER
+    // =========================================================================
+    function kelvinToColor(kelvin) {
+      if (kelvin >= 7500) {
+        const t = (kelvin - 7500) / 1500;
+        return new THREE.Color('#dbeafe').lerp(new THREE.Color('#a855f7'), t);
+      }
+      const temp = kelvin / 100;
+      let r, g, b;
+      if (temp <= 66) {
+        r = 255;
+        g = Math.min(255, Math.max(0, 99.4708 * Math.log(temp) - 161.1195));
+        b = temp <= 19 ? 0 : Math.min(255, Math.max(0, 138.5177 * Math.log(temp - 10) - 305.0448));
+      } else {
+        r = Math.min(255, Math.max(0, 329.6987 * Math.pow(temp - 60, -0.1332)));
+        g = Math.min(255, Math.max(0, 288.1221 * Math.pow(temp - 60, -0.0755)));
+        b = 255;
+      }
+      return new THREE.Color(r / 255, g / 255, b / 255);
+    }
+
+    function applyLampState() {
+      const col = kelvinToColor(Number(CONFIG.lampTemp));
+      lampLight.color.copy(col);
+      lampLight.intensity = CONFIG.lampOn ? Number(CONFIG.lampBrightness) : 0;
+      lampShadeMat.color.copy(CONFIG.lampOn ? col : new THREE.Color('#252830'));
+      lampShadeMat.emissive.copy(CONFIG.lampOn ? col : new THREE.Color('#000000'));
+      lampShadeMat.emissiveIntensity = CONFIG.lampOn ? 0.85 : 0;
+      lampBulb.visible = CONFIG.lampOn;
+      volumetricCone.visible = CONFIG.lampOn;
+      volumetricMat.color.copy(col);
+    }
+
+    function applyTheme(themeKey) {
+      const th = THEMES[themeKey] || THEMES.obsidian;
+      materials.wall.color.set(th.wall);
+      materials.wallTrim.color.set(th.wallTrim);
+      materials.slab.color.set(th.slab);
+      materials.sofa.color.set(th.sofa);
+      materials.pillow.color.set(th.pillow);
+      materials.rug.color.set(th.rug);
+      materials.tableTop.color.set(th.tableTop);
+      hemiLight.color.set(th.ambient);
+
+      materials.floor.map = createWoodTexture(th.floorBase, th.floorGrain, 12);
+      materials.floor.needsUpdate = true;
+      materials.consoleWood.map = createWoodTexture(th.consoleWood, '#1a110b', 6);
+      materials.consoleWood.needsUpdate = true;
+    }
+
+    function applyGadgetVisibility() {
+      const g = CONFIG.tableGadget;
+      turntableGroup.visible = g !== 'none';
+      vinylDisc.visible = g === 'both' || g === 'vinyl';
+      vinylLabel.visible = vinylDisc.visible;
+      toneArm.visible = vinylDisc.visible;
+      holoPyramid.visible = g === 'both' || g === 'hologram';
+    }
+
+    function applyTransform() {
+      rootGroup.position.set(Number(CONFIG.roomOffsetX), Number(CONFIG.roomOffsetY), 0);
+      const s = Number(CONFIG.roomZoom);
+      rootGroup.scale.set(s, s, s);
+    }
+
+    function syncAllSettings() {
+      applyTheme(CONFIG.theme);
+      applyLampState();
+      applyGadgetVisibility();
+      applyTransform();
+      bloomPass.strength = Number(CONFIG.bloomStrength);
+      deskWingGroup.visible = Boolean(CONFIG.showDeskWing);
+      windowGroup.visible = Boolean(CONFIG.showWindow);
+      lwSolidFill.visible = !CONFIG.showWindow;
+      lastClockSec = -1;
+    }
+    syncAllSettings();
+
+    // =========================================================================
+    // 11. LIVELY WALLPAPER OFFICIAL APIS (Audio, Track, SysInfo, Properties)
+    // =========================================================================
+    audioState.sustainedStart = 0;
+    mediaState.isShort = false;
+
+    window.livelyAudioListener = function (audioArray) {
+      if (!audioArray || !audioArray.length) return;
+      if (Number(CONFIG.audioSourceMode) === 2 || Number(CONFIG.audioSourceMode) === 3) return;
+      if (!jukebox.audioEl.paused || jukebox.station !== 'off' || !tvVideoEl.paused) return;
+
+      const len = Math.min(128, audioArray.length);
+      let energySum = 0;
+      for (let i = 0; i < len; i++) {
+        const val = Math.min(1.2, Math.max(0, (audioArray[i] || 0) * Number(CONFIG.audioGain)));
+        audioState.bins[i] = val;
+        energySum += val;
+      }
+
+      const now = performance.now();
+      const filterShorts = Boolean(CONFIG.ignoreShorts);
+      if (filterShorts && mediaState.isShort) {
+        audioState.isIdle = true;
+        return;
+      }
+
+      if (energySum / len > 0.0003) {
+        if (!audioState.sustainedStart) audioState.sustainedStart = now;
+        const sustainedMs = now - audioState.sustainedStart;
+        if (!filterShorts || (mediaState.hasTrack && !mediaState.isShort) || sustainedMs > 3000) {
+          audioState.lastActiveTime = now;
+          audioState.isIdle = false;
+        }
+      } else if (now - audioState.lastActiveTime > 1200) {
+        audioState.sustainedStart = 0;
+      }
+    };
+
+    window.livelyCurrentTrack = function (data) {
+      try {
+        const info = typeof data === 'string' ? JSON.parse(data) : data;
+        if (!info || !info.Title) {
+          mediaState.hasTrack = false;
+          mediaState.isShort = false;
+          return;
+        }
+        const title = info.Title || '';
+        const artist = info.Artist || '';
+        const isShortTitle = /#shorts?\b/i.test(title) || /#shorts?\b/i.test(artist);
+
+        mediaState.title = title;
+        mediaState.artist = artist;
+        mediaState.album = info.AlbumTitle || '';
+        mediaState.isShort = isShortTitle;
+        mediaState.hasTrack = !(CONFIG.ignoreShorts && isShortTitle);
+
+        if (mediaState.hasTrack) {
+          audioState.lastActiveTime = performance.now();
+          audioState.isIdle = false;
+        }
+
+        if (info.Thumbnail) {
+          const cleanThumb = String(info.Thumbnail).trim().replace(/\s+/g, '');
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onerror = () => {
+            if (!cleanThumb.startsWith('data:') && !cleanThumb.startsWith('http')) {
+              img.onerror = null;
+              img.src = `data:image/jpeg;base64,${cleanThumb}`;
+            }
+          };
+          img.src = (cleanThumb.startsWith('data:') || cleanThumb.startsWith('http'))
+            ? cleanThumb
+            : `data:image/png;base64,${cleanThumb}`;
+          mediaState.thumbImg = img;
+        } else {
+          mediaState.thumbImg = null;
+        }
+      } catch (_) {}
+    };
+
+    let isPausedByLively = false;
+    window.livelyWallpaperPlaybackChanged = function (data) {
+      try {
+        const obj = typeof data === 'string' ? JSON.parse(data) : data;
+        isPausedByLively = Boolean(obj?.IsPaused);
+      } catch (_) {}
+    };
+
+    window.livelyPropertyListener = function (name, val) {
+      switch (name) {
+        case 'theme': {
+          const map = ['obsidian', 'cyberpunk', 'lofi', 'arctic', 'emerald'];
+          CONFIG.theme = typeof val === 'number' ? map[val] || 'obsidian' : val;
+          break;
+        }
+        case 'backdropMode': CONFIG.backdropMode = Number(val); break;
+        case 'timeOfDay': {
+          const map = ['auto', 'morning', 'day', 'sunset', 'midnight'];
+          CONFIG.timeOfDay = typeof val === 'number' ? map[val] || 'auto' : val;
+          break;
+        }
+        case 'weatherMode': {
+          const map = ['auto', 'rain', 'storm', 'snow', 'clear'];
+          CONFIG.weatherMode = typeof val === 'number' ? map[val] || 'auto' : val;
+          break;
+        }
+        case 'tvChannel': CONFIG.tvChannel = Number(val); break;
+        case 'idleMode': CONFIG.idleMode = Number(val); break;
+        case 'cameraPreset': CONFIG.cameraPreset = Number(val); break;
+        case 'roomOffsetX': CONFIG.roomOffsetX = Number(val); break;
+        case 'roomOffsetY': CONFIG.roomOffsetY = Number(val); break;
+        case 'roomZoom': CONFIG.roomZoom = Number(val); break;
+        case 'autoOrbit': CONFIG.autoOrbit = Boolean(val); break;
+        case 'accentColor': CONFIG.accentColor = val; break;
+        case 'autoAccentMusic': CONFIG.autoAccentMusic = Boolean(val); break;
+        case 'bloomStrength': CONFIG.bloomStrength = Number(val); break;
+        case 'ambilightStrength': CONFIG.ambilightStrength = Number(val); break;
+        case 'lampOn': CONFIG.lampOn = Boolean(val); break;
+        case 'lampTemp': CONFIG.lampTemp = Number(val); break;
+        case 'bassShake': CONFIG.bassShake = Number(val); break;
+        case 'showDeskWing': CONFIG.showDeskWing = Boolean(val); break;
+        case 'showWindow': CONFIG.showWindow = Boolean(val); break;
+        case 'tableGadget': {
+          const map = ['both', 'vinyl', 'hologram', 'none'];
+          CONFIG.tableGadget = typeof val === 'number' ? map[val] || 'both' : val;
+          break;
+        }
+        case 'audioSourceMode':
+          CONFIG.audioSourceMode = Number(val);
+          CONFIG.ignoreShorts = Number(val) === 0;
+          break;
+        case 'audioSensitivity': CONFIG.audioGain = Number(val); break;
+        case 'musicVolume': jukebox.audioEl.volume = Number(val) / 100; break;
+        case 'lampBrightness': CONFIG.lampBrightness = Number(val); break;
+        case 'ignoreShorts': CONFIG.ignoreShorts = Boolean(val); break;
+        case 'clock24h': CONFIG.clock24h = Boolean(val); break;
+        case 'posterImage': loadCustomPosterUrl(val); break;
+      }
+      syncAllSettings();
+    };
+
+    // =========================================================================
+    // 12. STUDIO DOCK UI WIRING
+    // =========================================================================
+    const dockToggle = document.getElementById('dock-toggle');
+    const studioDock = document.getElementById('studio-dock');
+    dockToggle.addEventListener('click', () => {
+      studioDock.classList.toggle('open');
+      dockToggle.classList.toggle('active');
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() === 'h') {
+        studioDock.classList.toggle('open');
+        dockToggle.classList.toggle('active');
+      }
+    });
+
+    const bindInput = (id, prop, isBool = false) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('input', () => {
+        CONFIG[prop] = isBool ? el.checked : el.value;
+        syncAllSettings();
+      });
+    };
+
+    bindInput('ui-theme', 'theme');
+    bindInput('ui-backdrop', 'backdropMode');
+    bindInput('ui-time', 'timeOfDay');
+    bindInput('ui-weather', 'weatherMode');
+    bindInput('ui-tvChannel', 'tvChannel');
+    bindInput('ui-idleMode', 'idleMode');
+    bindInput('ui-cameraPreset', 'cameraPreset');
+    bindInput('ui-offsetX', 'roomOffsetX');
+    bindInput('ui-offsetY', 'roomOffsetY');
+    bindInput('ui-zoom', 'roomZoom');
+    bindInput('ui-autoOrbit', 'autoOrbit', true);
+    bindInput('ui-accentColor', 'accentColor');
+    bindInput('ui-autoAccent', 'autoAccentMusic', true);
+    bindInput('ui-bloom', 'bloomStrength');
+    bindInput('ui-ambilight', 'ambilightStrength');
+    bindInput('ui-lampTemp', 'lampTemp');
+    bindInput('ui-bassShake', 'bassShake');
+    bindInput('ui-deskWing', 'showDeskWing', true);
+    bindInput('ui-window', 'showWindow', true);
+    bindInput('ui-tableGadget', 'tableGadget');
+
+    // Make Soundbar clickable to skip tracks (Left = Prev, Center = Play/Pause, Right = Next)
+    soundbarBody.userData = { interactType: 'soundbar', label: 'Soundbar Music Controls' };
+    interactiveObjects.push(soundbarBody);
+
+    // Built-In Music Jukebox (Local MP3s + 3 Ambient Stations + Up/Down Skip)
+    const jukebox = {
+      playlist: [],
+      index: 0,
+      audioEl: new Audio(),
+      ctx: null,
+      analyser: null,
+      freqData: null,
+      station: 'off'
+    };
+    jukebox.audioEl.crossOrigin = 'anonymous';
+
+    function ensureJukeboxAnalyser() {
+      if (jukebox.ctx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      jukebox.ctx = new AC();
+      const src = jukebox.ctx.createMediaElementSource(jukebox.audioEl);
+      jukebox.analyser = jukebox.ctx.createAnalyser();
+      jukebox.analyser.fftSize = 256;
+      jukebox.freqData = new Uint8Array(jukebox.analyser.frequencyBinCount);
+      src.connect(jukebox.analyser);
+      jukebox.analyser.connect(jukebox.ctx.destination);
+    }
+
+    function playTrackAt(idx) {
+      if (!jukebox.playlist.length) {
+        // Cycle built-in stations if no MP3 files loaded yet
+        const stations = ['lofi', 'synth', 'ambient'];
+        const nextIdx = (stations.indexOf(jukebox.station) + 1 + stations.length) % stations.length;
+        jukebox.station = stations[nextIdx];
+        document.getElementById('ui-musicStation').value = jukebox.station;
+        mediaState.hasTrack = true;
+        mediaState.title = `Built-In Station: ${jukebox.station.toUpperCase()}`;
+        mediaState.artist = 'Use Up/Down Keys to Switch';
+        showToast(`Music Station: ${jukebox.station.toUpperCase()}`);
+        return;
+      }
+      jukebox.station = 'off';
+      document.getElementById('ui-musicStation').value = 'off';
+      jukebox.index = (idx + jukebox.playlist.length) % jukebox.playlist.length;
+      const item = jukebox.playlist[jukebox.index];
+      ensureJukeboxAnalyser();
+      if (jukebox.ctx.state === 'suspended') jukebox.ctx.resume();
+      jukebox.audioEl.src = item.url;
+      jukebox.audioEl.play().catch(() => {});
+      mediaState.hasTrack = true;
+      mediaState.title = item.name;
+      mediaState.artist = `Track ${jukebox.index + 1} of ${jukebox.playlist.length}`;
+      showToast(`Playing: ${item.name}`);
+    }
+
+    jukebox.audioEl.addEventListener('ended', () => playTrackAt(jukebox.index + 1));
+
+    const fileInput = document.getElementById('music-file-input');
+    document.getElementById('btn-load-music').addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      jukebox.playlist = files.map((f) => ({
+        name: f.name.replace(/\.[^/.]+$/, ''),
+        url: URL.createObjectURL(f)
+      }));
+      playTrackAt(0);
+    });
+
+    jukebox.audioEl.volume = 0.85;
+    document.getElementById('ui-musicVol').addEventListener('input', (e) => {
+      jukebox.audioEl.volume = Number(e.target.value);
+    });
+
+    document.getElementById('btn-play-pause').addEventListener('click', () => {
+      if (!jukebox.playlist.length) {
+        playTrackAt(0);
+        return;
+      }
+      if (jukebox.audioEl.paused) {
+        jukebox.audioEl.play();
+        showToast('Music Resumed ▶');
+      } else {
+        jukebox.audioEl.pause();
+        showToast('Music Paused ⏸');
+      }
+    });
+
+    document.getElementById('btn-prev-track').addEventListener('click', () => playTrackAt(jukebox.index - 1));
+    document.getElementById('btn-next-track').addEventListener('click', () => playTrackAt(jukebox.index + 1));
+
+    // Mouse Wheel Up/Down over TV or Soundbar skips tracks immediately without needing keyboard focus
+    let lastWheelSkip = 0;
+    webglCanvas.addEventListener('wheel', (e) => {
+      const nowW = performance.now();
+      if (nowW - lastWheelSkip < 350) return;
+      clickNdc.x = (e.clientX / window.innerWidth) * 2 - 1;
+      clickNdc.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(clickNdc, camera);
+      const hits = raycaster.intersectObjects([tvScreenMesh, soundbarBody], false);
+      if (!hits.length) return;
+      lastWheelSkip = nowW;
+      if (e.deltaY < 0) playTrackAt(jukebox.index - 1);
+      else playTrackAt(jukebox.index + 1);
+    }, { passive: true });
+
+    const stationSel = document.getElementById('ui-musicStation');
+    stationSel.addEventListener('change', () => {
+      jukebox.station = stationSel.value;
+      if (jukebox.station !== 'off') {
+        jukebox.audioEl.pause();
+        mediaState.hasTrack = true;
+        mediaState.title = `Station: ${jukebox.station.toUpperCase()}`;
+        mediaState.artist = 'Live Ambient Visualizer';
+        showToast(`Station: ${jukebox.station.toUpperCase()}`);
+      } else {
+        mediaState.hasTrack = false;
+      }
+    });
+
+    bindInput('ui-ignoreShorts', 'ignoreShorts', true);
+
+    // Keyboard Up / Down to Skip Music & Left / Right to Switch TV Visualizer
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+        e.preventDefault();
+        playTrackAt(jukebox.index - 1);
+      } else if (e.key === 'ArrowDown' || e.key === 'PageDown') {
+        e.preventDefault();
+        playTrackAt(jukebox.index + 1);
+      } else if (e.key === 'ArrowRight') {
+        CONFIG.tvChannel = (Number(CONFIG.tvChannel) + 1) % 6;
+        CONFIG.tvPreviewUntil = performance.now() + 7000;
+        document.getElementById('ui-tvChannel').value = String(CONFIG.tvChannel);
+      } else if (e.key === 'ArrowLeft') {
+        CONFIG.tvChannel = (Number(CONFIG.tvChannel) + 5) % 6;
+        CONFIG.tvPreviewUntil = performance.now() + 7000;
+        document.getElementById('ui-tvChannel').value = String(CONFIG.tvChannel);
+      }
+    });
+
+    const pomoBtn = document.getElementById('btn-pomodoro');
+    pomoBtn.addEventListener('click', () => {
+      pomodoroState.active = !pomodoroState.active;
+      if (pomodoroState.active) pomodoroState.remainingSec = 25 * 60;
+      pomoBtn.classList.toggle('active', pomodoroState.active);
+      pomoBtn.textContent = pomodoroState.active ? '⏹ Stop Focus' : '⏱ Start 25m Focus';
+      lastClockSec = -1;
+    });
+
+    // =========================================================================
+    // 13. MAIN ANIMATION LOOP (Smart FPS Cap + Visibility Battery Saver)
+    // =========================================================================
+    let lastFrameTime = performance.now();
+    const dynamicAccent = new THREE.Color(CONFIG.accentColor);
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+
+      if (document.hidden || isPausedByLively) {
+        lastFrameTime = now;
+        return;
+      }
+
+      const targetInterval = 1000 / CONFIG.fpsCap;
+      const rawDt = now - lastFrameTime;
+      if (rawDt < targetInterval * 0.92) return;
+      const dt = Math.min(0.05, rawDt * 0.001);
+      lastFrameTime = now;
+
+      // Keep TV active when a local MP4 video is playing
+      if (!tvVideoEl.paused && tvVideoEl.readyState >= 2) {
+        audioState.lastActiveTime = now;
+        audioState.isIdle = false;
+      }
+
+      // Feed live FFT from Local MP3 Jukebox, Built-in Station, or TV Channel Preview
+      if (!jukebox.audioEl.paused && jukebox.analyser) {
+        jukebox.analyser.getByteFrequencyData(jukebox.freqData);
+        for (let i = 0; i < 128; i++) {
+          audioState.bins[i] = (jukebox.freqData[i] / 255) * 1.15;
+        }
+        audioState.lastActiveTime = now;
+        audioState.isIdle = false;
+      } else if (jukebox.station !== 'off' || now < CONFIG.tvPreviewUntil) {
+        const tempo = jukebox.station === 'synth' ? 5.2 : jukebox.station === 'ambient' ? 1.8 : 3.2;
+        audioState.demoPhase += dt * tempo;
+        const kick = Math.pow(Math.max(0, Math.sin(audioState.demoPhase * Math.PI)), 5);
+        const snare = Math.pow(Math.max(0, Math.sin((audioState.demoPhase + 0.5) * Math.PI)), 7) * 0.65;
+        for (let i = 0; i < 128; i++) {
+          const bassW = Math.exp(-i * 0.08) * kick * 0.92;
+          const midW = Math.exp(-Math.pow((i - 26) * 0.09, 2)) * snare;
+          const hiW = i > 38 ? (0.12 + 0.25 * Math.sin(now * 0.004 + i)) * (kick + snare) : 0;
+          audioState.bins[i] = Math.min(1, bassW + midW + hiW);
+        }
+        audioState.lastActiveTime = now;
+        audioState.isIdle = false;
+      }
+
+      // Smooth audio bins & calculate bass / mid / high energy
+      let bassSum = 0, midSum = 0, highSum = 0;
+      for (let i = 0; i < 128; i++) {
+        audioState.smooth[i] += (audioState.bins[i] - audioState.smooth[i]) * 0.26;
+        if (i < 8) bassSum += audioState.smooth[i];
+        else if (i < 42) midSum += audioState.smooth[i];
+        else highSum += audioState.smooth[i];
+      }
+      audioState.bass = bassSum / 8;
+      audioState.mid = midSum / 34;
+      audioState.high = highSum / 86;
+      audioState.energy = audioState.bass * 0.5 + audioState.mid * 0.35 + audioState.high * 0.15;
+
+      if (now - audioState.lastActiveTime > 2400) {
+        audioState.isIdle = true;
+      }
+
+      // Update Accent Color (Music-Synced vs User Custom)
+      if (CONFIG.autoAccentMusic && !audioState.isIdle) {
+        const hue = ((now * 0.00008) + audioState.bass * 0.35) % 1;
+        dynamicAccent.setHSL(hue, 0.92, 0.56);
+      } else {
+        dynamicAccent.set(CONFIG.accentColor);
+      }
+
+      // Soundbar 16-segment RGB strip & Console Underglow (Edit #10)
+      sbSegments.forEach((seg, idx) => {
+        const distFromCenter = Math.abs(idx - (segCount - 1) / 2) / (segCount / 2);
+        const binVal = audioState.smooth[Math.floor(distFromCenter * 48)];
+        if (audioState.isIdle) {
+          seg.material.color.copy(dynamicAccent).multiplyScalar(0.35);
+        } else {
+          const segCol = dynamicAccent.clone().offsetHSL(distFromCenter * 0.18, 0, binVal * 0.25);
+          seg.material.color.copy(segCol);
+        }
+      });
+      consoleLedMat.color.copy(dynamicAccent);
+      kbRgbMat.color.copy(dynamicAccent);
+      pcFanMat.color.copy(dynamicAccent);
+      holoMat.color.copy(dynamicAccent);
+
+      // Subwoofer Cones excursion (Edit #09)
+      const coneZ = 0.235 + audioState.bass * 0.038;
+      subCones.forEach((c) => { c.position.z = coneZ; });
+
+      // Turntable Vinyl, Hologram & PC Cooling Fans rotation (Edit #14, #15)
+      const spinSpeed = 1.4 + audioState.energy * 3.8;
+      vinylDisc.rotation.y -= dt * spinSpeed;
+      holoPyramid.rotation.y += dt * (1.2 + audioState.bass * 4.5);
+      holoPyramid.position.y = 0.16 + Math.sin(now * 0.003) * 0.015 + audioState.bass * 0.03;
+
+      const fanRpm = 2.5 + (sysState.cpu / 100) * 14;
+      pcFans.forEach((f) => { f.rotation.x += dt * fanRpm; });
+
+      // Dust Motes drift & Coffee Steam particles (Edit #03, #21)
+      const dAttr = dustGeo.attributes.position;
+      for (let i = 0; i < dustCount; i++) {
+        const seed = dustSeeds[i];
+        dAttr.array[i * 3] += Math.sin(now * 0.0007 + seed) * 0.06 * dt;
+        dAttr.array[i * 3 + 1] += (0.04 + audioState.bass * 0.14) * dt;
+        if (dAttr.array[i * 3 + 1] > 2.75) dAttr.array[i * 3 + 1] = 0.22;
+      }
+      dAttr.needsUpdate = true;
+
+      if (steamBoost > 0) steamBoost = Math.max(0, steamBoost - dt * 0.8);
+      const sAttr = steamGeo.attributes.position;
+      for (let i = 0; i < steamCount; i++) {
+        steamLife[i] += dt * (0.45 + steamBoost * 0.85);
+        if (steamLife[i] > 1) steamLife[i] = 0;
+        sAttr.array[i * 3] = Math.sin(steamLife[i] * 6 + i) * 0.025;
+        sAttr.array[i * 3 + 1] = 0.12 + steamLife[i] * 0.26;
+      }
+      sAttr.needsUpdate = true;
+      steamMat.opacity = 0.22 + steamBoost * 0.35;
+
+      // Guitar Strum Ripple animation (Edit #21)
+      if (guitarStrumAnim > 0) {
+        guitarStrumAnim = Math.max(0, guitarStrumAnim - dt * 1.3);
+        const sScale = 1 + (1 - guitarStrumAnim) * 5.5;
+        strumRing.scale.set(sScale, sScale, 1);
+        strumRingMat.opacity = guitarStrumAnim * 0.85;
+        guitarGroup.rotation.z = -0.18 + Math.sin(guitarStrumAnim * 38) * 0.035 * guitarStrumAnim;
+      }
+
+      // Render Dynamic 2D Textures
+      renderTvCanvas(now, dt);
+      updateAmbilightFromTv();
+      renderWallClock(now, dt);
+      renderTelemetry(now);
+      renderWindowView(now, dt);
+      renderBackground(now);
+
+      // Smooth Camera Preset + Mouse Parallax + Idle Auto-Orbit + Bass Micro-Shake (Edit #09, #20, #23)
+      const preset = CAMERA_PRESETS[Number(CONFIG.cameraPreset)] || CAMERA_PRESETS[0];
+      currentCamPos.lerp(preset.pos, 0.065);
+      currentCamTarget.lerp(preset.target, 0.065);
+
+      const isPointerIdle = now - pointer.lastMove > 3000;
+      const orbitX = CONFIG.autoOrbit && isPointerIdle ? Math.sin(now * 0.00055) * 0.42 : 0;
+      const orbitY = CONFIG.autoOrbit && isPointerIdle ? Math.cos(now * 0.00042) * 0.18 : 0;
+
+      const shakeAmount = audioState.isIdle ? 0 : Math.pow(audioState.bass, 2.2) * 0.085 * Number(CONFIG.bassShake);
+      const shakeX = (Math.random() - 0.5) * shakeAmount;
+      const shakeY = (Math.random() - 0.5) * shakeAmount;
+
+      camera.position.set(
+        currentCamPos.x + pointer.x * 0.55 + orbitX + shakeX,
+        currentCamPos.y - pointer.y * 0.35 + orbitY + shakeY,
+        currentCamPos.z - pointer.x * 0.35
+      );
+      camera.lookAt(currentCamTarget);
+
+      composer.render();
+    }
+
+    // Resize Handler
+    window.addEventListener('resize', () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      composer.setSize(w, h);
+      bloomPass.setSize(w, h);
+      resizeBackground();
+    });
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
